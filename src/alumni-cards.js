@@ -4,7 +4,6 @@ showAlumnus=function(a){
  $('alumni-name').textContent=a.full_name;
  $('alumni-year').textContent=a.graduation_year?'Class of '+a.graduation_year:'';
  const out=$('alumni-experience');out.replaceChildren();
- const heading=document.createElement('h3');heading.className='alumni-history-heading';heading.textContent='Experience';out.append(heading);
  const items=Array.isArray(a.experience)&&a.experience.length?a.experience:(a.job_title||a.company?[{title:a.job_title,company:a.company,location:a.city}]:[]);
  let lastCompany=null,group=null;
  for(const item of items){
