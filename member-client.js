@@ -75,11 +75,12 @@ export function createMemberClient(supabase) {
     const {error}=await supabase.rpc('atg_review_excuse',{request_id_input:id,decision_input:decision,note_input:note});
     if(error) throw new Error('Unable to review the request.');
   }
+  async function resolvePhotos(rows){const prefix='storage:member-headshots/';const targets=rows.filter(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix));if(!targets.length)return rows;const paths=[...new Set(targets.map(r=>r.photo_url.slice(prefix.length)))];const {data,error}=await supabase.storage.from('member-headshots').createSignedUrls(paths,3600);const signed=new Map((data||[]).filter(x=>x.signedUrl&&!x.error).map(x=>[x.path,x.signedUrl]));return rows.map(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix)?{...r,photo_url:error?null:(signed.get(r.photo_url.slice(prefix.length))||null)}:r);}
   async function directory(){
     if(!member) throw new Error('Sign in first.');
     const {data,error}=await supabase.rpc('atg_directory');
     if(error) throw new Error('Unable to load the member directory.');
-    return data || [];
+    return resolvePhotos(data || []);
   }
   async function alumni(){
     if(!member) throw new Error('Sign in first.');
@@ -110,7 +111,7 @@ export function createMemberClient(supabase) {
   }
   async function pitches(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_pitch_list');if(error)throw new Error('Unable to load pitches.');return data||[];}
   async function createPitch(p){if(!member?.board_member)throw new Error('Board access required.');const {data,error}=await supabase.rpc('atg_board_create_pitch',{title_input:p.title,ticker_input:p.ticker,sector_input:p.sector,date_input:p.date||null,status_input:p.status,team_input:p.team,deck_input:p.deck,model_input:p.model});if(error)throw new Error('Unable to save the pitch. Check the details and try again.');return data;}
-  async function profile(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_my_profile');if(error||!data)throw new Error('Unable to load your profile.');return data;}
+  async function profile(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_my_profile');if(error||!data)throw new Error('Unable to load your profile.');return (await resolvePhotos([data]))[0];}
   async function updateProfile(values){if(!member)throw new Error('Sign in first.');const {error}=await supabase.rpc('atg_update_profile',{phone_input:values.phone,show_phone_input:values.showPhone,linkedin_input:values.linkedin,contact_email_input:values.email});if(error)throw new Error('Unable to save. Check your phone number, email, and LinkedIn profile URL.');}
   async function openVotes(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_open_votes');if(error)throw new Error('Unable to load open votes.');return data||[];}
   async function voteHistory(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_vote_history');if(error)throw new Error('Unable to load your vote history.');return data||[];}
