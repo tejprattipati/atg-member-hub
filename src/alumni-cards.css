@@ -1,0 +1,14 @@
+.alumni-detail{width:min(540px,100%);padding:32px clamp(22px,4vw,38px);box-shadow:-12px 0 48px #081b3222}
+.alumni-detail h2{font-size:30px;line-height:1.2;margin:0 42px 6px 0;overflow-wrap:anywhere}
+.alumni-history-heading{font:600 13px/1.4 'IBM Plex Sans',sans-serif;color:#62778b;letter-spacing:.08em;text-transform:uppercase;margin:30px 0 24px}
+.alumni-employer{position:relative;border-left:1px solid #d9e2ea;margin-left:5px;padding:0 0 22px 22px}
+.alumni-employer:before{content:'';position:absolute;width:9px;height:9px;left:-5px;top:6px;background:#173a58;border:2px solid white;box-sizing:content-box;border-radius:50%}
+.alumni-employer:last-child{padding-bottom:0;border-color:transparent}
+.alumni-employer h4{font:600 16px/1.45 'IBM Plex Sans',sans-serif;margin:0 0 10px;color:#102944}
+.alumni-career-role{position:relative;padding:0 0 13px 0;min-width:0}
+.alumni-career-role:last-child{padding-bottom:0}
+.alumni-career-role p{margin:3px 0;overflow-wrap:anywhere}
+.alumni-career-title{font-size:14px;line-height:1.5;font-weight:500;color:#203a54}
+.alumni-career-dates,.alumni-career-location{font-size:12px;line-height:1.6;color:#698095}
+.alumni-detail a.alumni-profile-link{display:flex;align-items:center;justify-content:center;background:#102944;color:white;border:1px solid #102944;border-radius:10px;padding:12px 18px;margin-top:30px;text-decoration:none;font-size:14px;transition:background .18s,color .18s,transform .18s}
+.alumni-detail a.alumni-profile-link:hover{background:#e1e7ed;color:#102944;transform:translateY(-1px)}
