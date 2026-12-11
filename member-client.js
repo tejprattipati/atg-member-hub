@@ -12,7 +12,7 @@ export function createMemberClient(supabase) {
     return member;
   }
   async function signInWithGoogle(redirectTo) {
-    const {error} = await supabase.auth.signInWithOAuth({provider:'google', options:{redirectTo, queryParams:{hd:'umich.edu'}}});
+    const {error} = await supabase.auth.signInWithOAuth({provider:'google', options:{redirectTo, queryParams:{hd:'umich.edu',prompt:'select_account'}}});
     if (error) throw new Error('Google sign-in is unavailable. Please try the sign-in code.');
   }
   async function finishGoogleSignIn() {
