@@ -73,6 +73,12 @@ export function createMemberClient(supabase) {
     const {error}=await supabase.rpc('atg_review_excuse',{request_id_input:id,decision_input:decision,note_input:note});
     if(error) throw new Error('Unable to review the request.');
   }
+  async function directory(){
+    if(!member) throw new Error('Sign in first.');
+    const {data,error}=await supabase.rpc('atg_directory');
+    if(error) throw new Error('Unable to load the member directory.');
+    return data || [];
+  }
   async function boardMembers(){
     if(!member?.board_member) throw new Error('Board access required.');
     const {data,error}=await supabase.rpc('atg_board_members');
@@ -95,5 +101,5 @@ export function createMemberClient(supabase) {
     if(error) throw new Error('Unable to save attendance.');
   }
   async function signOut(){member=null;await supabase.auth.signOut();}
-  return {signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,boardMembers,createEvent,recordAttendance,signOut};
+  return {signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,boardMembers,createEvent,recordAttendance,signOut};
 }
