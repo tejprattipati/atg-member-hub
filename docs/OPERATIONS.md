@@ -12,7 +12,7 @@ Board → Roles is available to the President and VP Internal Relations. Changes
 
 ## Education
 
-Education is visible by default to freshmen, Tej Prattipati, and Chris Louie. Only Tej and Chris create quizzes and see class response/score history. Quizzes can target freshmen or sophomore professional development; explicitly assigned sophomore sessions appear to that cohort. Each student sees only their own attempts and results.
+Education is visible to privately tagged semester participants, Tej Prattipati, and Chris Louie. All freshmen receive the private tag by default; a saved inactive tag overrides that default. This tag is not included in directory responses. The Responses & scores member dropdown is built from active Education participants, including those with no attempts, and is visible only to education managers. Only Tej and Chris create quizzes and see class response/score history. Quizzes can target freshmen or sophomore professional development; explicitly assigned sophomore sessions appear to that cohort. Each student sees only their own attempts and results.
 
 A quiz has an opening/closing window, time limit, questions, points and answer key. All dates are entered in America/Detroit. Answers autosave, deadlines and grading are enforced on the server, and expired attempts grade saved answers. A key is withheld until the session closes. A low-score strike cutoff is disabled by default and can be explicitly configured per quiz. One attempt can create at most one strike. Scores remain private to the student and education managers.
 
