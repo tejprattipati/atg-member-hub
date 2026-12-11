@@ -27,3 +27,20 @@ Source: integrations/atg-bot/Code.gs and supabase/functions/atg-send-code/index.
 ## Verification
 
 `tests/operations.sql` runs all fixtures inside a rolled-back transaction. It checks role restrictions, private grades and answer keys, cohort targeting, deadline grading, duplicate prevention, strike correction/removal/restoration, notice timing, queue leases and private sender access. `tests/test-mailer.cjs` verifies template escaping, secret checks, ATG Bot sender enforcement, quota handling and receipt deduplication with mocks. No real disciplinary notices or member changes are used as test fixtures.
+
+
+## Calendar and personal Google Calendar subscriptions
+
+The portal calendar supports month/agenda views, meeting-type filtering, day selection, month navigation, and meeting details. Detroit time is used consistently for calendar placement, creation and editing. Board can create and edit every meeting type, including private IC meetings. Meetings with recorded attendance or pending absence requests cannot be changed through the calendar editor, preserving the associated records. Cancelling an unrecorded meeting removes it from the active calendar and attendance-session picker, while keeping an audit trail and a cancellation record for calendar subscribers.
+
+Link calendar creates a unique read-only feed for the signed-in member. The member adds that URL using Google Calendar → Other calendars + → From URL. Each feed evaluates the member’s current roles on every request. General/pitch meetings are shared with all members; Board, sector-head, Education and IC meetings follow the relevant permissions. All Board members have calendar management access. Inactive memberships and revoked/reset links stop feed access. Google controls its own subscription-refresh schedule; this is a subscription, not a two-way Google editing connection.
+
+Only a SHA-256 hash of each random calendar token is stored. A new URL is shown only when created/reset. Browser clients cannot read the subscription table or call the service-only feed-data RPC. The Edge Function performs the token lookup server-side and returns calendar data only. It has no member-directory contacts, quiz scores, or attendance details. Tokens and full feed URLs must never be logged. Deploy `supabase/functions/atg-calendar-feed/index.ts`; disable platform JWT verification only for this token-protected function. The final subscription-enable migration activates the own-member URL-generation RPC after access tests.
+
+## Pitch teams, materials and IC
+
+Desk cards keep their member lists collapsed by default. Expanding a desk shows its teams; selecting a team opens `#pitch/<id>` with the stage pipeline, real member profiles, stock/exchange/ticker, deck/model links, voting and authorized management controls. OPEN DECK and OPEN MODEL use inline PowerPoint/Excel file icons. Board can assign teams and edit all materials; desk heads can edit their desk’s materials. Analyst/Senior Analyst labels follow freshman/sophomore standing. Assignment and material changes are audited.
+
+Linked, uncancelled calendar agendas set Pitching. Open polls set Voting; a closed majority-Yes poll advances to IC; IC approval sets Portfolio. Cancelling an agenda does not leave a phantom Pitching stage. IC membership is an independent private permission, managed by the President or VP Internal in Roles. It never replaces a person’s public role or appears on directory cards. IC members see private IC meetings and may record committee decisions; all Board members can manage IC calendar events.
+
+`tests/calendar-pitch.sql` uses rollback-only fixtures to test linked team attendance buckets, material permissions, exchange labels, agenda/vote/IC stage transitions, private IC assignment, role-filtered feeds, token rotation/revocation, Board calendar editing, cancellation and retained attendance. `tests/test-calendar-feed.cjs` checks the encoder and request handler with mocks: UTC dates, escaping and line folding, fixed event IDs, rejected invalid/revoked tokens and private response headers. No test pitch, meeting, member, vote, subscription, or disciplinary action is retained.
