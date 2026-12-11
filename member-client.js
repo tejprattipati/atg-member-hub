@@ -41,7 +41,7 @@ export function createMemberClient(supabase) {
   }
   async function events(start,end) {
     if (!member) throw new Error('Sign in first.');
-    const {data,error}=await supabase.rpc('atg_events',{start_range:start.toISOString(),end_range:end.toISOString()});
+    const {data,error}=await supabase.rpc('atg_calendar_events',{start_range:start.toISOString(),end_range:end.toISOString()});
     if (error) throw new Error('Unable to load meetings.');
     return data;
   }
@@ -78,7 +78,7 @@ export function createMemberClient(supabase) {
   async function resolvePhotos(rows){const prefix='storage:member-headshots/';const targets=rows.filter(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix));if(!targets.length)return rows;const paths=[...new Set(targets.map(r=>r.photo_url.slice(prefix.length)))];const {data,error}=await supabase.storage.from('member-headshots').createSignedUrls(paths,3600);const signed=new Map((data||[]).filter(x=>x.signedUrl&&!x.error).map(x=>[x.path,x.signedUrl]));return rows.map(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix)?{...r,photo_url:error?null:(signed.get(r.photo_url.slice(prefix.length))||null)}:r);}
   async function directory(){
     if(!member) throw new Error('Sign in first.');
-    const {data,error}=await supabase.rpc('atg_directory');
+    const {data,error}=await supabase.rpc('atg_directory_profiles');
     if(error) throw new Error('Unable to load the member directory.');
     return resolvePhotos(data || []);
   }
