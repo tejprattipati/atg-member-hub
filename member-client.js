@@ -56,7 +56,7 @@ export function createMemberClient(supabase) {
     const text=String(reason||'').trim();
     if (text.length<5 || text.length>2000) throw new Error('Enter a reason between 5 and 2,000 characters.');
     const {data,error}=await supabase.rpc('atg_request_excuse',{event_id_input:eventId,reason_input:text});
-    if(error) throw new Error('Unable to submit the request. Please try again.');
+    if(error) throw new Error(error.code==='23505'?'You already submitted an absence request for this meeting.':'Unable to submit the request. Please try again.');
     return data;
   }
   async function myExcuses(){
@@ -95,9 +95,9 @@ export function createMemberClient(supabase) {
   }
   async function createEvent(event){
     if(!member?.board_member) throw new Error('Board access required.');
-    const {data,error}=await supabase.rpc('atg_create_event_v3',{
+    const {data,error}=await supabase.rpc('atg_create_event_v4',{
       title_input:event.title,type_input:event.type,starts_input:event.startsAt,ends_input:event.endsAt||null,
-      location_input:event.location||null,semester_input:event.semester,required_input:!!event.required
+      location_input:event.location||null,semester_input:event.semester,required_input:!!event.required,pitch_input:event.pitchId||null
     });
     if(error) throw new Error('Unable to add the meeting.'); return data;
   }
@@ -118,5 +118,19 @@ export function createMemberClient(supabase) {
   async function castVote(pollId,choice){if(!member)throw new Error('Sign in first.');if(!['yes','no','abstain'].includes(choice))throw new Error('Choose an option.');const {error}=await supabase.rpc('atg_cast_vote',{poll_input:pollId,choice_input:choice});if(error)throw new Error('Unable to save your vote. The ballot may have closed.');}
   async function uploadPhoto(blob){if(!member)throw new Error('Sign in first.');if(!blob||blob.size>5242880||blob.type!=='image/jpeg')throw new Error('Choose a JPEG or PNG under 5 MB.');const {data:userData,error:userError}=await supabase.auth.getUser();if(userError||!userData?.user)throw new Error('Sign in again to update your photo.');const path='self/'+userData.user.id+'/'+crypto.randomUUID()+'.jpg';const {error:uploadError}=await supabase.storage.from('member-headshots').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(uploadError)throw new Error('Unable to upload your photo. Please try again.');const {error}=await supabase.rpc('atg_set_my_photo',{path_input:path});if(error)throw new Error('Your photo uploaded but could not be attached. Please try again.');return profile();}
   async function signOut(){member=null;await supabase.auth.signOut();}
-  return {signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,pitches,createPitch,profile,updateProfile,openVotes,voteHistory,castVote,uploadPhoto,signOut};
+
+  async function attendanceWorkspace(semester,memberId=null){const {data,error}=await supabase.rpc('atg_attendance_workspace',{semester_input:semester,member_input:memberId||null});if(error)throw new Error('Unable to load attendance. Please try again.');return data;}
+  async function attendanceRequests(board=false,semester=null){const {data,error}=await supabase.rpc('atg_attendance_requests',{board_view:board,semester_input:semester});if(error)throw new Error('Unable to load attendance requests.');return data||[];}
+  async function reportAttendance(eventId,status,reason){const text=String(reason).trim();if(text.length<5||text.length>2000)throw new Error('Enter an explanation between 5 and 2,000 characters.');const {error}=await supabase.rpc('atg_request_attendance_correction',{event_input:eventId,status_input:status,reason_input:text});if(error)throw new Error(error.message||'Unable to submit your report.');}
+  async function reviewAttendanceRequest(kind,id,decision,note){if(!member?.board_member)throw new Error('Board access required.');const {error}=await supabase.rpc('atg_review_attendance_request',{kind_input:kind,request_input:id,decision_input:decision,note_input:note||null});if(error)throw new Error(error.message||'Unable to save the review.');}
+
+ async function pitchWorkspace(){const {data,error}=await supabase.rpc('atg_pitch_workspace');if(error)throw new Error('Unable to load pitch workflows.');return data;}
+ async function savePitchMaterials(id,deck,model,team){const {error}=await supabase.rpc('atg_save_pitch_materials',{pitch_input:id,deck_input:deck,model_input:model,team_input:team});if(error)throw new Error(error.message||'Unable to save pitch materials.');}
+ async function setPitchStage(id,stage){const {error}=await supabase.rpc('atg_set_pitch_stage',{pitch_input:id,stage_input:stage});if(error)throw new Error(error.message||'Unable to update the stage.');}
+ async function managePitchVote(id,action){const {error}=await supabase.rpc('atg_manage_pitch_vote',{pitch_input:id,action_input:action});if(error)throw new Error(error.message||'Unable to update voting.');}
+ async function recordICDecision(id,decision){const {error}=await supabase.rpc('atg_record_ic_decision',{pitch_input:id,decision_input:decision});if(error)throw new Error(error.message||'Unable to save the IC decision.');}
+ async function deskEditors(){const {data,error}=await supabase.rpc('atg_desk_editors');if(error)throw new Error('Unable to load desk permissions.');return data||[];}
+ async function manageDeskEditor(memberId,sector,enabled){const {error}=await supabase.rpc('atg_manage_desk_editor',{member_input:memberId,sector_input:sector,enabled_input:enabled});if(error)throw new Error(error.message||'Unable to update desk permissions.');}
+  return {pitchWorkspace,savePitchMaterials,setPitchStage,managePitchVote,recordICDecision,deskEditors,manageDeskEditor,attendanceWorkspace,attendanceRequests,reportAttendance,reviewAttendanceRequest,signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,pitches,createPitch,profile,updateProfile,openVotes,voteHistory,castVote,uploadPhoto,signOut};
 }
+
