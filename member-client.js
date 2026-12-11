@@ -1,0 +1,99 @@
+// Browser-side connector. Supabase URL and public key must be supplied at deployment.
+// This module holds sessions only for the lifetime of this tab.
+export function createMemberClient(supabase) {
+  let member = null;
+  async function loadMember() {
+    const result = await supabase.rpc('atg_me');
+    if (result.error || !result.data || result.data.length !== 1) {
+      await supabase.auth.signOut();
+      throw new Error('This account does not have access to the member hub.');
+    }
+    member = result.data[0];
+    return member;
+  }
+  async function signInWithGoogle(redirectTo) {
+    const {error} = await supabase.auth.signInWithOAuth({provider:'google', options:{redirectTo, queryParams:{hd:'umich.edu'}}});
+    if (error) throw new Error('Google sign-in is unavailable. Please try the sign-in code.');
+  }
+  async function finishGoogleSignIn() {
+    const {data,error} = await supabase.auth.getSession();
+    if (error) throw new Error('Unable to complete Google sign-in.');
+    if (!data.session) return null;
+    return loadMember();
+  }
+  async function requestCode(uniqname) {
+    const clean = String(uniqname).trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{1,31}$/.test(clean)) throw new Error('Enter your Michigan uniqname.');
+    const email = `${clean}@umich.edu`;
+    // The server-side before-user-created hook must be active before enabling signups.
+    const {error} = await supabase.auth.signInWithOtp({email, options:{shouldCreateUser:true}});
+    if (error) throw new Error('Unable to send a code. Please try again or contact the board.');
+    return email;
+  }
+  async function verifyCode(email,code) {
+    const clean = String(code).replace(/\D/g,'');
+    if (!/^\d{6}$/.test(clean)) throw new Error('Enter the six-digit code.');
+    const {error} = await supabase.auth.verifyOtp({email,token:clean,type:'email'});
+    if (error) throw new Error('That code could not be verified. Please try again.');
+    return loadMember();
+  }
+  async function events(start,end) {
+    if (!member) throw new Error('Sign in first.');
+    const {data,error}=await supabase.rpc('atg_events',{start_range:start.toISOString(),end_range:end.toISOString()});
+    if (error) throw new Error('Unable to load meetings.');
+    return data;
+  }
+  async function attendance(semester) {
+    if (!member) throw new Error('Sign in first.');
+    const {data,error}=await supabase.rpc('atg_my_attendance',{requested_semester:semester});
+    if (error) throw new Error('Unable to load attendance.');
+    return data;
+  }
+  async function requestExcuse(eventId,reason) {
+    if (!member) throw new Error('Sign in first.');
+    const text=String(reason||'').trim();
+    if (text.length<5 || text.length>2000) throw new Error('Enter a reason between 5 and 2,000 characters.');
+    const {data,error}=await supabase.rpc('atg_request_excuse',{event_id_input:eventId,reason_input:text});
+    if(error) throw new Error('Unable to submit the request. Please try again.');
+    return data;
+  }
+  async function myExcuses(){
+    if(!member) throw new Error('Sign in first.');
+    const {data,error}=await supabase.rpc('atg_my_excuses');
+    if(error) throw new Error('Unable to load requests.'); return data;
+  }
+  async function boardExcuses(){
+    if(!member?.board_member) throw new Error('Board access required.');
+    const {data,error}=await supabase.rpc('atg_board_excuses');
+    if(error) throw new Error('Unable to load board requests.'); return data;
+  }
+  async function reviewExcuse(id,decision,note=''){
+    if(!member?.board_member) throw new Error('Board access required.');
+    if(!['approved','denied'].includes(decision)) throw new Error('Choose a decision.');
+    const {error}=await supabase.rpc('atg_review_excuse',{request_id_input:id,decision_input:decision,note_input:note});
+    if(error) throw new Error('Unable to review the request.');
+  }
+  async function boardMembers(){
+    if(!member?.board_member) throw new Error('Board access required.');
+    const {data,error}=await supabase.rpc('atg_board_members');
+    if(error) throw new Error('Unable to load members.'); return data;
+  }
+  async function createEvent(event){
+    if(!member?.board_member) throw new Error('Board access required.');
+    const {data,error}=await supabase.rpc('atg_create_event',{
+      title_input:event.title,type_input:event.type,starts_input:event.startsAt,ends_input:event.endsAt||null,
+      location_input:event.location||null,semester_input:event.semester,required_input:!!event.required
+    });
+    if(error) throw new Error('Unable to add the meeting.'); return data;
+  }
+  async function recordAttendance(record){
+    if(!member?.board_member) throw new Error('Board access required.');
+    const {error}=await supabase.rpc('atg_record_attendance',{
+      event_input:record.eventId,member_input:record.memberId,status_input:record.status,
+      notice_input:record.noticeGiven,own_pitch_input:!!record.ownPitch
+    });
+    if(error) throw new Error('Unable to save attendance.');
+  }
+  async function signOut(){member=null;await supabase.auth.signOut();}
+  return {signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,boardMembers,createEvent,recordAttendance,signOut};
+}
