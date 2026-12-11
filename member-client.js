@@ -135,7 +135,18 @@ export function createMemberClient(supabase) {
  async function attendanceSessions(semester){const {data,error}=await supabase.rpc('atg_attendance_sessions',{semester_input:semester});if(error)throw new Error(error.message||'Unable to load sessions.');return data||[];}
  async function sessionAttendance(id){const {data,error}=await supabase.rpc('atg_session_attendance',{event_input:id});if(error)throw new Error(error.message||'Unable to load the session roster.');return resolvePhotos(data||[]);}
  async function assignPitchTeam(id,members,semester){const {error}=await supabase.rpc('atg_assign_pitch_team',{pitch_input:id,members_input:members,semester_input:semester});if(error)throw new Error(error.message||'Unable to assign the team.');}
-  return {attendanceSessions,sessionAttendance,assignPitchTeam,pitchWorkspace,savePitchMaterials,setPitchStage,managePitchVote,recordICDecision,deskEditors,manageDeskEditor,attendanceWorkspace,attendanceRequests,reportAttendance,reviewAttendanceRequest,signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,pitches,createPitch,profile,updateProfile,openVotes,voteHistory,castVote,uploadPhoto,signOut};
+
+ async function opsRpc(name,args={}){
+  if(!member)throw new Error('Sign in first.');
+  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review'];
+  if(!allowed.includes(name))throw new Error('Unsupported action.');
+  const {data,error}=await supabase.rpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
+  if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
+  if(data?.members)data.members=await resolvePhotos(data.members);
+  return data;
+ }
+  return {opsRpc,attendanceSessions,sessionAttendance,assignPitchTeam,pitchWorkspace,savePitchMaterials,setPitchStage,managePitchVote,recordICDecision,deskEditors,manageDeskEditor,attendanceWorkspace,attendanceRequests,reportAttendance,reviewAttendanceRequest,signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,pitches,createPitch,profile,updateProfile,openVotes,voteHistory,castVote,uploadPhoto,signOut};
 }
+
 
 
