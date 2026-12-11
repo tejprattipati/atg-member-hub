@@ -1,0 +1,30 @@
+begin;
+do $$
+declare pres uuid;pa uuid;f uuid:=gen_random_uuid();fa uuid:=gen_random_uuid();s uuid:=gen_random_uuid();sa uuid:=gen_random_uuid();pid uuid;general_id uuid;ic_id uuid;desk_id uuid;payload jsonb;blocked boolean;d jsonb:=jsonb_build_object('title','Calendar group verification','starts_at','2027-01-20T23:30:00Z','ends_at','2027-01-21T01:30:00Z','semester','Winter 2027','required',false);
+begin
+select id into pres from atg_private.members where active and role='President';select id into pa from auth.users where email=(select email from atg_private.members where id=pres);
+insert into atg_private.members(id,email,full_name,class_year,role) values(f,'group.verification.fresh@umich.edu','Group Verification Freshman',2030,'Member'),(s,'group.verification.soph@umich.edu','Group Verification Sophomore',2029,'Member');
+insert into auth.users(id,email,email_confirmed_at,aud,role) values(fa,'group.verification.fresh@umich.edu',now(),'authenticated','authenticated'),(sa,'group.verification.soph@umich.edu',now(),'authenticated','authenticated');
+insert into atg_private.member_terms(member_id,semester,standing) values(f,'Winter 2027','freshman'),(s,'Winter 2027','sophomore');
+perform set_config('request.jwt.claim.sub',pa::text,true);payload:=public.atg_calendar_access();if jsonb_array_length(payload->'groups')<>14 then raise exception 'Board does not have every calendar group';end if;
+general_id:=public.atg_calendar_create('general',d);payload:=public.atg_calendar_participants(general_id);
+if jsonb_array_length(payload->'members')<>(select count(*) from atg_private.members where active and class_year between 2027 and 2030) then raise exception 'General meeting omitted current members';end if;
+if exists(select 1 from jsonb_array_elements(payload->'members') m where m ? 'email' or m ? 'phone' or m ? 'is_ic') then raise exception 'Meeting participant data exposes private fields';end if;
+perform set_config('request.jwt.claim.sub',fa::text,true);payload:=public.atg_calendar_access();if jsonb_array_length(payload->'groups')<>0 then raise exception 'Member can create calendar groups';end if;
+blocked:=false;begin perform public.atg_calendar_create('general',d);exception when others then blocked:=true;end;if not blocked then raise exception 'Member created a general meeting';end if;
+perform set_config('request.jwt.claim.sub',pa::text,true);perform public.atg_set_ic_member(f,true,'Calendar permissions verification');perform set_config('request.jwt.claim.sub',fa::text,true);
+ic_id:=public.atg_calendar_create('ic',d);perform public.atg_manage_calendar_event(ic_id,'update',d||jsonb_build_object('title','Edited private IC meeting','event_type','ic_meeting','education_track','freshman'));
+blocked:=false;begin perform public.atg_manage_calendar_event(ic_id,'update',d||jsonb_build_object('event_type','general','education_track','freshman'));exception when others then blocked:=true;end;if not blocked then raise exception 'IC member moved event to general group';end if;
+perform set_config('request.jwt.claim.sub',sa::text,true);blocked:=false;begin perform public.atg_calendar_participants(ic_id);exception when others then blocked:=true;end;if not blocked then raise exception 'Non-IC member saw private IC attendees';end if;
+perform set_config('request.jwt.claim.sub',pa::text,true);perform public.atg_set_member_role(s,'Global Equities Sector Head','Winter 2027');
+pid:=public.atg_board_create_pitch_v3('Desk Calendar Verification','DCT','Global Equities',null,'upcoming',jsonb_build_array(jsonb_build_object('member_id',s,'team_role','sector_head'),jsonb_build_object('member_id',f,'team_role','member')),'Winter 2027',null,null,'NYSE');
+perform set_config('request.jwt.claim.sub',sa::text,true);desk_id:=public.atg_calendar_create('desk:Global Equities',d||jsonb_build_object('pitch_id',pid));
+payload:=public.atg_pitch_workspace();if not exists(select 1 from jsonb_array_elements(payload->'pitches') p where p->>'id'=pid::text and p->>'stage'='stock_selection') then raise exception 'Internal desk meeting incorrectly advanced pitch stage';end if;
+blocked:=false;begin perform public.atg_calendar_create('desk:TMT',d);exception when others then blocked:=true;end;if not blocked then raise exception 'Head created an unrelated desk event';end if;
+perform set_config('request.jwt.claim.sub',fa::text,true);payload:=public.atg_calendar_participants(desk_id);if not exists(select 1 from jsonb_array_elements(payload->'members') p where p->>'id'=f::text) then raise exception 'Pitch-team member missing from desk attendees';end if;
+blocked:=false;begin perform public.atg_manage_calendar_event(desk_id,'cancel');exception when others then blocked:=true;end;if not blocked then raise exception 'Attendee cancelled another member event';end if;
+perform set_config('request.jwt.claim.sub',pa::text,true);perform public.atg_set_member_role(s,'VP Internal Relations','Winter 2027');perform set_config('request.jwt.claim.sub',sa::text,true);perform public.atg_manage_calendar_event(ic_id,'update',d||jsonb_build_object('title','Board edited another group meeting','event_type','ic_meeting','education_track','freshman'));
+if not atg_private.calendar_event_manageable(s,ic_id) then raise exception 'Non-IC Board member cannot edit IC calendar';end if;
+end $$;
+select 'Passed: Board access to all groups, role-limited creation, owner editing, blocked group escalation, all-current-member participant lists, private IC attendees and desk-team calendars.' as verification;
+rollback;
