@@ -108,6 +108,8 @@ export function createMemberClient(supabase) {
     });
     if(error) throw new Error('Unable to save attendance.');
   }
+  async function pitches(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_pitch_list');if(error)throw new Error('Unable to load pitches.');return data||[];}
+  async function createPitch(p){if(!member?.board_member)throw new Error('Board access required.');const {data,error}=await supabase.rpc('atg_board_create_pitch',{title_input:p.title,ticker_input:p.ticker,sector_input:p.sector,date_input:p.date||null,status_input:p.status,team_input:p.team,deck_input:p.deck,model_input:p.model});if(error)throw new Error('Unable to save the pitch. Check the details and try again.');return data;}
   async function signOut(){member=null;await supabase.auth.signOut();}
-  return {signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,signOut};
+  return {signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,pitches,createPitch,signOut};
 }
