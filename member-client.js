@@ -94,9 +94,9 @@ export function createMemberClient(supabase) {
   }
   async function createEvent(event){
     if(!member?.board_member) throw new Error('Board access required.');
-    const {data,error}=await supabase.rpc('atg_create_event',{
+    const {data,error}=await supabase.rpc('atg_create_event_v2',{
       title_input:event.title,type_input:event.type,starts_input:event.startsAt,ends_input:event.endsAt||null,
-      location_input:event.location||null,semester_input:event.semester,required_input:!!event.required
+      location_input:event.location||null,semester_input:event.semester,required_input:!!event.required,audience_input:event.audience||'all'
     });
     if(error) throw new Error('Unable to add the meeting.'); return data;
   }
