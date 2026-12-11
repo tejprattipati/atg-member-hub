@@ -6,7 +6,7 @@ export function createMemberClient(supabase) {
     const result = await supabase.rpc('atg_me');
     if (result.error || !result.data || result.data.length !== 1) {
       await supabase.auth.signOut();
-      throw new Error('This account does not have access to the member hub.');
+      const err=new Error('This account does not have access to the member hub.'); err.code='NOT_MEMBER'; throw err;
     }
     member = result.data[0];
     return member;
@@ -19,6 +19,8 @@ export function createMemberClient(supabase) {
     const {data,error} = await supabase.auth.getSession();
     if (error) throw new Error('Unable to complete Google sign-in.');
     if (!data.session) return null;
+    const address=String(data.session.user?.email||'').toLowerCase();
+    if (address && !address.endsWith('@umich.edu')) { await supabase.auth.signOut(); const err=new Error('Use your Michigan account.'); err.code='NOT_MICHIGAN'; throw err; }
     return loadMember();
   }
   async function requestCode(uniqname) {
