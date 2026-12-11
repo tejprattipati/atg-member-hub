@@ -1,0 +1,19 @@
+#dashboard .dash-grid>article>h3,#dashboard .dash-summary-stack>.dash-card>h3{background:#183655;color:#fff;border-bottom-color:#183655}
+#dashboard .dash-summary-stack{display:grid;grid-template-rows:auto 1fr;gap:18px;min-width:0}
+#dashboard .dash-summary-stack>.dash-card>div{padding:20px;font-size:14px}
+#dashboard .dash-summary-stack #dashboard-next{min-height:85px}
+#dashboard #dashboard-absences{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+#dashboard .dash-absence-number{font-size:42px;font-weight:600;line-height:1.1;letter-spacing:-.03em;color:#183655;font-variant-numeric:tabular-nums}
+.dash-absence-label{font-size:13px;color:#6b7f91}
+#dashboard p.dash-absence-detail{font-size:12px;margin:6px 0 13px}
+.dash-attendance-link{display:inline-flex;align-items:center;border:1px solid #d7e1e9;border-radius:8px;background:#f3f6f8;color:#183655;text-decoration:none;font-weight:500;font-size:12px;padding:9px 12px;transition:background .15s,transform .15s}
+.dash-attendance-link:hover{background:#183655;color:white;transform:translateY(-1px)}
+#directory-phone-dialog{width:min(390px,calc(100vw - 32px));text-align:center}
+#directory-phone-dialog .card-heading{justify-content:space-between;text-align:left}
+#directory-phone-name{font-size:19px;font-weight:600;margin:15px 0 10px}
+#directory-phone-number{font-size:27px;letter-spacing:.01em;font-weight:500;user-select:all;color:#183655;margin:10px 0 22px;overflow-wrap:anywhere}
+#directory-phone-copy{border-radius:8px;font-size:13px;padding:11px 18px}
+#directory-phone-feedback{font-size:12px;min-height:1.5em;color:#6b7f91}
+@media(max-width:650px){#dashboard .dash-summary-stack{gap:12px}#dashboard .dash-summary-stack>.dash-card>div{padding:16px 20px}#dashboard .dash-summary-stack #dashboard-next{min-height:0}}
+
+.member-contact button{display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;padding:0;min-width:24px;min-height:24px;color:#183655;box-shadow:none;border-radius:5px;margin:0}.member-contact button svg{display:block;width:20px;height:20px}.member-contact button:hover{color:#496987;background:#edf2f6;transform:translateY(-1px)}.login-privacy-link{font-size:12px;color:#738496;align-self:center;text-decoration:none;margin-top:8px}.login-privacy-link:hover{color:#102944;text-decoration:underline}
