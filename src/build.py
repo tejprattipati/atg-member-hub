@@ -84,14 +84,17 @@ s=s.replace("form.className='vote-ballot';","form.className='vote-ballot';form.d
 s=s.replace('<div id="pitch-list"','<div id="pitch-filters" role="group" aria-label="Pitch status"></div><p id="pitch-filter-empty" class="subtle" hidden>No pitches in this view.</p><div id="pitch-list"',1)
 s=s.replace('</style></head>',(p/'ic-voting.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'ic-voting.js').read_text()+'\n</script></body>',1)
+s=s.replace('<label for="calendar-create-group">Calendar / preset</label>',(p/'calendar-final-picker.html').read_text()+'<label for="calendar-create-group">Calendar / preset</label>',1)
+s=s.replace('</style></head>',(p/'calendar-final-ui.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'calendar-final-ui.js').read_text()+'\n</script></body>',1)
 s=s.replace('</script></body>',(p/'portal-navigation.js').read_text()+'\n</script></body>',1)
-s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=desks1')
+s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=calendar-final1')
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
  async function opsRpc(name,args={}){
   if(!member)throw new Error('Sign in first.');
-  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added'];
+  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference'];
   if(!allowed.includes(name))throw new Error('Unsupported action.');
   const {data,error}=await supabase.rpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);

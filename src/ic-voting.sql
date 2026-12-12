@@ -15,14 +15,14 @@ declare me uuid:=atg_private.require_board();begin
 update atg_private.pitches set added_to_fund_at=now(),added_to_fund_by=me where id=pitch_input and ic_decision='approved' and added_to_fund_at is null;if not found then raise exception 'Only an IC-approved stock awaiting addition can be recorded';end if;
 insert into atg_private.audit_log(actor_id,action,subject_id,details) values(me,'pitch.fund_addition_recorded',pitch_input,'{}');end $$;
 revoke all on function public.atg_mark_fund_added(uuid) from public,anon,authenticated;grant execute on function public.atg_mark_fund_added(uuid) to authenticated;
--- Existing polls start their new reminder window at activation, avoiding a backdated email burst.
+-- Reminder eligibility is measured from the member poll opening time.
 alter table atg_private.vote_polls add column if not exists reminder_window_started_at timestamptz not null default now();
 alter table atg_private.notification_outbox drop constraint if exists notification_outbox_category_check;
 alter table atg_private.notification_outbox add constraint notification_outbox_category_check check(category in ('excuse_denied','attendance_warning','membership_strike','sector_head_strike','membership_review','sector_head_review','discipline_decision','test','calendar_change','vote_reminder'));
 create or replace function atg_private.collect_vote_reminders() returns void language plpgsql security definer set search_path='' as $$
 declare r record;begin
 perform pg_advisory_xact_lock(hashtext('atg-vote-reminders'));
-for r in select v.id,v.title,v.ticker,p.semester,m.id as member_id from atg_private.vote_polls v join atg_private.pitches p on p.id=v.pitch_id cross join atg_private.members m where m.active and m.class_year between 2027 and 2030 and v.active and v.opens_at+interval '7 days'<=now() and v.reminder_window_started_at+interval '7 days'<=now() and (v.closes_at is null or v.closes_at>now()) and not exists(select 1 from atg_private.member_votes x where x.poll_id=v.id and x.member_id=m.id) loop
+for r in select v.id,v.title,v.ticker,p.semester,m.id as member_id from atg_private.vote_polls v join atg_private.pitches p on p.id=v.pitch_id cross join atg_private.members m where m.active and m.class_year between 2027 and 2030 and v.active and v.opens_at+interval '7 days'<=now() and (v.closes_at is null or v.closes_at>now()) and not exists(select 1 from atg_private.member_votes x where x.poll_id=v.id and x.member_id=m.id) loop
 perform atg_private.queue_notice(r.member_id,'vote_reminder','vote-reminder:'||r.id||':'||r.member_id,jsonb_build_object('poll_id',r.id,'title',r.title,'ticker',r.ticker,'semester',r.semester));end loop;
 end $$;
 revoke all on function atg_private.collect_vote_reminders() from public,anon,authenticated;

@@ -16,7 +16,7 @@ perform set_config('request.jwt.claim.sub',ia::text,true);perform public.atg_rec
 perform set_config('request.jwt.claim.sub',oa::text,true);blocked:=false;begin perform public.atg_record_ic_decision(pid,'declined');exception when others then blocked:=true;end;if not blocked then raise exception 'Non-IC recorded committee decision';end if;
 perform set_config('request.jwt.claim.sub',ba::text,true);perform public.atg_mark_fund_added(pid);if(select added_to_fund_at from atg_private.pitches where id=pid)is null then raise exception 'Fund tracking did not update';end if;
 -- A due reminder includes IC members as ordinary member voters, and never duplicates.
-update atg_private.vote_polls set active=true,closes_at=null,opens_at=now()-interval '8 days',reminder_window_started_at=now()-interval '8 days' where id=poll;
+update atg_private.vote_polls set active=true,closes_at=null,opens_at=now()-interval '8 days',reminder_window_started_at=now() where id=poll;
 select count(*) into before_count from atg_private.notification_outbox where category='vote_reminder' and recipient_member_id=ic and payload->>'poll_id'=poll::text;perform atg_private.collect_vote_reminders();perform atg_private.collect_vote_reminders();if(select count(*) from atg_private.notification_outbox where category='vote_reminder' and recipient_member_id=ic and payload->>'poll_id'=poll::text)<>before_count+1 then raise exception 'IC member reminder missing or duplicated';end if;
 if exists(select 1 from atg_private.notification_outbox where category='vote_reminder' and recipient_member_id=ordinary and payload->>'poll_id'=poll::text) then raise exception 'Reminder sent to a member who already voted';end if;
 end $$;

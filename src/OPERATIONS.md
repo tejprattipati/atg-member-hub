@@ -65,7 +65,9 @@ Apply migrations in this order after the original scheduler: `group-rosters.sql`
 - Sector rosters apply to active stocks and new pitches. Completed attendance records and approved historical stocks are preserved.
 - Board and the appropriate sector heads manage desk stocks, ticker/exchange, private deck/model uploads, links and workflow stage. Uploads use a private Storage bucket; public pages never receive file keys or membership data.
 - Member voting remains separate from the committee's discussed decision. Every closed member poll reaches IC, regardless of its tally. Any IC member can record the decision. IC approval takes precedence; Board then records the fund addition in portal tracking.
-- ATG Bot sends one non-voter reminder after seven days while a poll is open. IC members are included as regular member voters. A completed ballot, closed poll or disabled member cancels a queued reminder. Existing polls start a new seven-day reminder window on activation.
+- ATG Bot sends one non-voter reminder after seven days while a poll is open. IC members are included as regular member voters. A completed ballot, closed poll or disabled member cancels a queued reminder.
 - Role Selector is an in-memory, read-only view preview. It is limited by the user's actual VP/President role, never changes account permissions and resets on a new page instance.
 
 Validation: `test-custom-meetings.sql`, `test-sector-desks.sql`, and `test-ic-member-information.sql` run inside a transaction that is rolled back. `test-mailer.cjs` checks sender behavior without sending real mail.
+
+The final Calendar view uses compact event-type tiles and a secondary selector for Education tracks, leadership groups and sectors. Month cells scroll through all events, event clicks open details with a prominent Edit control, and Month/Week/Day/Agenda choice is saved privately per member through `calendar-view-preference.sql`.
