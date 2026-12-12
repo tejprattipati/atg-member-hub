@@ -25,3 +25,11 @@
 .alumni-employer .alumni-career-role{margin-left:59px;padding-left:14px;border-left:1px solid #e2e8ee}
 .alumni-employer .alumni-career-role:last-child{padding-bottom:0}
 @media(max-width:480px){.alumni-card{padding-right:76px!important}.alumni-company-tile{width:42px;height:42px}.alumni-employer-heading{gap:11px}.alumni-employer .alumni-career-role{margin-left:53px;padding-left:12px}}
+
+/* Consistent top alignment and a clear name / role / firm / location hierarchy. */
+.alumni-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:20px!important;border-radius:12px;text-align:left}
+.alumni-card>strong{padding-right:52px;min-height:46px;margin:0 0 12px;font-weight:600;line-height:1.35}
+.alumni-card>.alumni-card-role{font-weight:500;color:#1a354f;margin-bottom:4px}
+.alumni-card>.alumni-card-company{font-weight:500;color:#1a354f;margin-bottom:9px}
+.alumni-card>.alumni-card-meta{font-weight:400;color:#728396;font-size:12px}
+.alumni-card>.alumni-company-tile{top:18px;right:18px}

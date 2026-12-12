@@ -21,3 +21,6 @@
 .hub-sidebar .sidebar-brand{justify-content:flex-start;align-self:stretch;text-align:left;padding:5px 12px 20px!important;gap:11px;min-width:0}.hub-sidebar .sidebar-brand img{display:block;width:64px;height:auto;max-width:none;object-fit:contain;margin:0;flex:0 0 64px}.hub-sidebar .portal-brand-name{font-size:9px;line-height:1.6;letter-spacing:.1em;padding-left:11px;flex:none}
 
 .portal-back-link{display:inline-flex;align-items:center;color:#365a76;font-size:13px;font-weight:500;text-decoration:none;border:1px solid #dbe3ea;background:#f5f7f9;border-radius:8px;padding:9px 13px;margin-bottom:22px;transition:background .15s,color .15s,transform .15s}.portal-back-link:hover{background:#183655;color:#fff;transform:translateX(-2px)}.portal-back-link:focus-visible{outline:2px solid #819ab1;outline-offset:3px}
+body[data-hub-view=dashboard] #calendar>.portal-back-link{display:none}
+#pitch-detail-back.portal-back-link{padding:9px 13px;font-size:13px;margin-bottom:22px}
+.alumni-detail>.portal-back-link{margin-top:0;margin-bottom:22px;font:500 12px 'IBM Plex Sans',sans-serif}
