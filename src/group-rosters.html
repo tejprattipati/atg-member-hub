@@ -1,0 +1,10 @@
+<section id="group-rosters-workspace" data-ops-section="rosters" class="workspace-card ops-board-section hidden">
+ <div class="card-heading"><div><h3>Group rosters</h3><p class="subtle">Membership, private groups and organization roles in one place.</p></div><label>Semester<select id="roster-semester"></select></label></div>
+ <p id="roster-feedback" role="status" aria-live="polite"></p>
+ <div class="roster-layout"><nav id="roster-groups" aria-label="Membership groups"></nav><section class="roster-content">
+ <div class="card-heading"><div><h3 id="roster-group-title">General membership</h3><p id="roster-group-description" class="subtle"></p></div><button id="roster-add" type="button">+ Add member</button></div>
+ <label class="sr-only" for="roster-search">Filter this roster</label><input type="search" id="roster-search" placeholder="Filter this roster…">
+ <div id="roster-members" class="roster-members"></div></section></div>
+ <details class="ops-review-history"><summary>Recent roster changes</summary><div id="roster-activity"></div></details>
+</section>
+<dialog aria-labelledby="roster-add-title" id="roster-add-dialog" class="roster-add-dialog"><form id="roster-add-form"><div class="card-heading"><div><p class="eyebrow">Group rosters</p><h3 id="roster-add-title">Add member</h3></div><button type="button" id="roster-add-close" class="button-light" aria-label="Close add member">×</button></div><p id="roster-add-copy" class="subtle"></p><label for="roster-add-member">Member<select id="roster-add-member" required></select></label><label id="roster-detail-wrap" for="roster-add-detail">Role or track<select id="roster-add-detail"></select></label><p id="roster-add-error" role="status" aria-live="polite"></p><div class="roster-dialog-actions"><button type="button" id="roster-add-cancel" class="button-light">Cancel</button><button id="roster-add-submit" type="submit">Review addition</button></div></form></dialog>

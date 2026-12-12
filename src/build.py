@@ -12,7 +12,7 @@ def replace(a,b):
 replace('<a href="#attendance-section">Attendance</a>','<a href="#attendance-section">Attendance</a><a href="#education" id="education-nav" class="hidden">Education</a>')
 replace('<section id="roles-workspace"','<section id="roles-workspace"') if False else None
 replace('<div class="board-layout">',(p/'board-operations.html').read_text()+'<div class="board-layout">')
-replace('<section id="board-review"','<div class="ops-board-tabs segmented" role="group" aria-label="Board workspace"><button type="button" data-ops-pane="requests" aria-pressed="true">Requests</button><button type="button" data-ops-pane="strikes" aria-pressed="false">Strikes &amp; reviews</button><button id="roles-tab" type="button" data-ops-pane="roles" aria-pressed="false" class="hidden">Roles</button><button type="button" data-ops-pane="notifications" aria-pressed="false">Email delivery</button><button type="button" data-ops-pane="operations" aria-pressed="false">Meetings &amp; pitches</button></div><section data-ops-section="requests" id="board-review"')
+replace('<section id="board-review"','<div class="ops-board-tabs segmented" role="group" aria-label="Board workspace"><button type="button" data-ops-pane="requests" aria-pressed="true">Requests</button><button type="button" data-ops-pane="strikes" aria-pressed="false">Strikes &amp; reviews</button><button id="rosters-tab" type="button" data-ops-pane="rosters" aria-pressed="false" class="hidden">Group rosters</button><button id="roles-tab" type="button" data-ops-pane="roles" aria-pressed="false" class="hidden">Roles</button><button type="button" data-ops-pane="notifications" aria-pressed="false">Email delivery</button><button type="button" data-ops-pane="operations" aria-pressed="false">Meetings &amp; pitches</button></div><section data-ops-section="requests" id="board-review"')
 replace('<section class="workspace-card board-team-tools">','<section data-ops-section="operations" class="workspace-card board-team-tools">')
 replace('<div class="board-layout">','<div data-ops-section="operations" class="board-layout">')
 replace('<section id="discipline-workspace"','<section data-ops-section="strikes" id="discipline-workspace"')
@@ -61,14 +61,19 @@ s=s.replace('</style></head>',(p/'dashboard-refinements.css').read_text()+'\n</s
 s=s.replace('</script></body>',(p/'dashboard-refinements.js').read_text()+'\n</script></body>',1)
 s=s.replace('</style></head>',(p/'calendar-scheduler.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'calendar-scheduler.js').read_text()+'\n</script></body>',1)
+s=s.replace('<section data-ops-section="roles"', (p/'group-rosters.html').read_text()+'<section data-ops-section="roles"',1)
+s=s.replace('</style></head>',(p/'group-rosters.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'group-rosters.js').read_text()+'\n</script></body>',1)
+s=s.replace('</style></head>',(p/'calendar-action-icons.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'calendar-action-icons.js').read_text()+'\n</script></body>',1)
 s=s.replace('</script></body>',(p/'portal-navigation.js').read_text()+'\n</script></body>',1)
-s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=scheduler1')
+s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=rosters1')
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
  async function opsRpc(name,args={}){
   if(!member)throw new Error('Sign in first.');
-  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview'];
+  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster'];
   if(!allowed.includes(name))throw new Error('Unsupported action.');
   const {data,error}=await supabase.rpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
