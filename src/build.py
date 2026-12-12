@@ -104,17 +104,32 @@ s=s.replace('</style></head>',(p/'calendar-layout-fixes.css').read_text()+'\n'+(
 s=s.replace('</script></body>',(p/'calendar-event-links.js').read_text()+'\n'+(p/'rates-adaptive.js').read_text()+'\n</script></body>',1)
 s=s.replace('</style></head>',(p/'board-member-ballots.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'board-member-ballots.js').read_text()+'\n</script></body>',1)
-s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=calendar-links4')
+s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=coffee-chats1')
+# Coffee chats and unlisted, member-bound strike appeals.
+s=s.replace('<a href="#attendance-section">Attendance</a>', '<a href="#attendance-section">Attendance</a><a href="#coffee-chats">Coffee Chats</a>',1)
+coffee_html=(p/'coffee-chats.html').read_text()
+# Board review panels stay inside Board; pages and dialog stay inside the hub.
+board_piece=coffee_html[coffee_html.index('<section data-ops-section='):coffee_html.index('<dialog id=')]
+coffee_html=coffee_html.replace(board_piece,'')
+s=s.replace('<section data-ops-section="requests" id="board-review"',board_piece+'<section data-ops-section="requests" id="board-review"',1)
+s=s.replace('<section id="pitch-detail"',coffee_html+'<section id="pitch-detail"',1)
+s=s.replace("let tab=location.hash.startsWith('#desk/')?","let tab=location.hash.startsWith('#strike-appeal/')?'strike-appeal':location.hash.startsWith('#desk/')?")
+s=s.replace("'pitch-detail','desk-detail']","'pitch-detail','desk-detail','coffee-chats','strike-appeal']")
+s=s.replace("if(tab==='desk-detail')renderDeskRoute();","if(tab==='desk-detail')renderDeskRoute();if(tab==='coffee-chats')loadCoffee();if(tab==='strike-appeal')loadStrikeAppeal();")
+s=s.replace('education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting)', 'education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting|coffee-chats|strike-appeal\\/[a-f0-9]{64})')
+s=s.replace('</style></head>',(p/'coffee-chats.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'coffee-chats.js').read_text()+'\n</script></body>',1)
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
  async function opsRpc(name,args={}){
   if(!member)throw new Error('Sign in first.');
-  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence','atg_calendar_event_detail','atg_replace_desk_pitch','atg_pitch_member_votes'];
+  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence','atg_calendar_event_detail','atg_replace_desk_pitch','atg_pitch_member_votes','atg_finalize_attendance','atg_coffee_workspace','atg_coffee_config','atg_coffee_confirm','atg_coffee_notice','atg_coffee_review','atg_strike_appeal_context','atg_submit_strike_appeal','atg_appeal_workspace','atg_review_strike_appeal','atg_alumni_contact_details'];
   if(!allowed.includes(name))throw new Error('Unsupported action.');
   const {data,error}=await supabase.rpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
   if(data?.members)data.members=await resolvePhotos(data.members);
+  if(data?.assignments){const photos=await resolvePhotos(data.assignments.flatMap(a=>[{photo_url:a.student_photo},{photo_url:a.host_photo}]));data.assignments.forEach((a,i)=>{a.student_photo=photos[i*2].photo_url;a.host_photo=photos[i*2+1].photo_url})}
   return data;
  }
 """

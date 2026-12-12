@@ -65,9 +65,23 @@ Apply migrations in this order after the original scheduler: `group-rosters.sql`
 - Sector rosters apply to active stocks and new pitches. Completed attendance records and approved historical stocks are preserved.
 - Board and the appropriate sector heads manage desk stocks, ticker/exchange, private deck/model uploads, links and workflow stage. Uploads use a private Storage bucket; public pages never receive file keys or membership data.
 - Member voting remains separate from the committee's discussed decision. Every closed member poll reaches IC, regardless of its tally. Any IC member can record the decision. IC approval takes precedence; Board then records the fund addition in portal tracking.
-- ATG Bot sends one non-voter reminder after seven days while a poll is open. IC members are included as regular member voters. A completed ballot, closed poll or disabled member cancels a queued reminder.
+- ATG Bot queues a non-voter reminder at 10:30 AM Eastern the day before the seven-day poll closes. IC members are included as regular member voters. A completed ballot, closed poll or disabled member cancels a queued reminder.
 - Role Selector is an in-memory, read-only view preview. It is limited by the user's actual VP/President role, never changes account permissions and resets on a new page instance.
 
 Validation: `test-custom-meetings.sql`, `test-sector-desks.sql`, and `test-ic-member-information.sql` run inside a transaction that is rolled back. `test-mailer.cjs` checks sender behavior without sending real mail.
 
-The final Calendar view uses compact event-type tiles and a secondary selector for Education tracks, leadership groups and sectors. Month cells scroll through all events, event clicks open details with a prominent Edit control, and Month/Week/Day/Agenda choice is saved privately per member through `calendar-view-preference.sql`.
+The final Calendar view uses compact event-type tiles and a secondary selector for Education tracks, leadership groups and sectors. Month cells scroll through all events, event clicks open details with a prominent Edit control, and Month/Week/Day/Overview choice is saved privately per member through `calendar-view-preference.sql`.
+
+
+## Coffee chats, appeals and completed roll calls
+
+Apply `coffee-chats.sql` and `directory-followup.sql` after the existing portal migrations. Private tables use RLS, and every exposed RPC checks the signed-in member and role. Source contact imports are intentionally excluded from this repository.
+
+- Coffee assignments release on Mondays at 10:30 AM Eastern during the configured term. Fall intake receives one weekly assignment; Winter intake receives two distinct hosts. Intake is private to Board. Board can edit term dates, enrollment and verified host details in Coffee Chats.
+- Non-Board hosts receive at most one assignment per week. Board can receive additional chats. Pairing minimizes prior repeats. Both participants must confirm for a chat to count as complete.
+- A student's third and each subsequent missed chat without timely notice creates a membership strike. Pending timely notices hold disciplinary action for Board review. A student's own confirmation prevents a missing host confirmation from automatically penalizing them.
+- Every strike notification includes an expiring, recipient-bound appeal link. Appeals appear in Board Requests. Approving one voids the applicable recorded strike or waives an attendance-policy strike without falsifying attendance.
+- Finish attendance fills unmarked required attendees as excused when their request is approved, pending while under review, and unexcused otherwise. Existing Present records are preserved. Review decisions reconcile finalized records.
+- The database clock runs each minute. ATG Bot delivery uses the existing ten-minute sender cadence, so queued assignments may arrive several minutes after 10:30.
+
+`test-coffee-chats.sql` covers quotas, host limits, duplicate prevention, private intake visibility, confirmations, third-miss strikes, recipient-bound appeals and roll-call filling in a rolled-back transaction. `test-mailer.cjs` additionally verifies the coffee-chat link and appeal button without sending mail.

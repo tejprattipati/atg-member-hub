@@ -7,3 +7,14 @@
 #calendar #days button.calendar-month-event{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:start!important;align-items:start!important;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:5px 6px!important;gap:2px!important;overflow:visible!important;flex:none!important}
 #calendar #days .calendar-month-event span,#calendar #days .calendar-month-event small{display:block!important;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.4!important}
 #calendar #days .calendar-month-event span{font-size:10px!important}#calendar #days .calendar-month-event small{font-size:8px!important}
+/* Toolbar groups keep their intrinsic width and wrap before they can collide. */
+body[data-hub-view=calendar] #calendar .calendar-tools{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:14px 18px}
+body[data-hub-view=calendar] #calendar .calendar-navigation{display:flex;flex:1 1 310px;min-width:0;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+body[data-hub-view=calendar] #calendar .calendar-navigation>button{flex:0 0 auto}
+body[data-hub-view=calendar] #calendar #calendar-month-picker{box-sizing:border-box;flex:0 0 168px;width:168px;min-width:168px;max-width:100%;margin:0}
+body[data-hub-view=calendar] #calendar .calendar-view-controls{display:flex!important;flex:1 1 400px;min-width:0;flex-wrap:wrap!important;gap:12px;justify-content:flex-end}
+body[data-hub-view=calendar] #calendar #calendar-filter{box-sizing:border-box;flex:1 1 150px;min-width:150px;max-width:250px;width:auto;margin:0}
+body[data-hub-view=calendar] #calendar .scheduler-view-switch{box-sizing:border-box;flex:0 0 auto;max-width:100%;min-width:0}
+@media(max-width:700px){body[data-hub-view=calendar] #calendar .calendar-navigation,body[data-hub-view=calendar] #calendar .calendar-view-controls{flex-basis:100%;justify-content:flex-start}body[data-hub-view=calendar] #calendar #calendar-filter{max-width:none;width:100%}body[data-hub-view=calendar] #calendar .scheduler-view-switch{width:100%;flex:1 1 100%}}
+
+@media(max-width:700px){body[data-hub-view=calendar] #calendar #calendar-filter{flex:0 0 auto!important;height:42px!important;min-height:42px!important}body[data-hub-view=calendar] #calendar .calendar-view-controls{height:auto;align-items:stretch}}
