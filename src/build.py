@@ -115,6 +115,7 @@ s=s.replace('<section data-ops-section="requests" id="board-review"',board_piece
 s=s.replace('<section id="pitch-detail"',coffee_html+'<section id="pitch-detail"',1)
 s=s.replace("let tab=location.hash.startsWith('#desk/')?","let tab=location.hash.startsWith('#strike-appeal/')?'strike-appeal':location.hash.startsWith('#desk/')?")
 s=s.replace("'pitch-detail','desk-detail']","'pitch-detail','desk-detail','coffee-chats','strike-appeal']")
+s=s.replace("let tab=location.hash.startsWith('#calendar/event/')","let tab=location.hash.startsWith('#strike-appeal/')?'strike-appeal':location.hash.startsWith('#calendar/event/')")
 s=s.replace("if(tab==='desk-detail')renderDeskRoute();","if(tab==='desk-detail')renderDeskRoute();if(tab==='coffee-chats')loadCoffee();if(tab==='strike-appeal')loadStrikeAppeal();")
 s=s.replace('education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting)', 'education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting|coffee-chats|strike-appeal\\/[a-f0-9]{64})')
 s=s.replace('</style></head>',(p/'coffee-chats.css').read_text()+'\n</style></head>',1)
