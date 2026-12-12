@@ -3,8 +3,8 @@ alter table atg_private.pitches add column if not exists ic_opened_at timestampt
 -- Server time, not the visitor's clock, controls both voting windows.
 create or replace function atg_private.pitch_single_current() returns trigger language plpgsql security definer set search_path='' as $$
 begin
-perform pg_advisory_xact_lock(hashtext('current-pitch:'||coalesce(atg_private.desk_key(new.sector),'')||coalesce(new.semester,'')));
-if new.added_to_fund_at is null and new.ic_decision<>'declined' and exists(select 1 from atg_private.pitches p where p.id<>new.id and atg_private.desk_key(p.sector)=atg_private.desk_key(new.sector) and p.semester is not distinct from new.semester and p.added_to_fund_at is null and p.ic_decision<>'declined') then raise exception 'This desk already has a current pitch. Update that pitch before selecting another stock.';end if;return new;end $$;
+perform pg_advisory_xact_lock(hashtext('current-pitch:'||coalesce(atg_private.desk_key(new.sector),'')));
+if new.added_to_fund_at is null and new.ic_decision<>'declined' and exists(select 1 from atg_private.pitches p where p.id<>new.id and atg_private.desk_key(p.sector)=atg_private.desk_key(new.sector) and p.added_to_fund_at is null and p.ic_decision<>'declined') then raise exception 'This desk already has a current pitch. Update that pitch before selecting another stock.';end if;return new;end $$;
 drop trigger if exists pitch_single_current on atg_private.pitches;
 create trigger pitch_single_current before insert or update of sector,semester,ic_decision,added_to_fund_at on atg_private.pitches for each row execute function atg_private.pitch_single_current();
 create or replace function public.atg_manage_pitch_vote(pitch_input uuid,action_input text) returns void language plpgsql security definer set search_path='' as $$
