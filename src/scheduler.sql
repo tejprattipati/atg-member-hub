@@ -255,5 +255,13 @@ if not coalesce(valid,false) then update atg_private.notification_outbox set can
 token:=gen_random_uuid();update atg_private.notification_outbox set payload=p,claim_token=token,claimed_at=now(),attempts=attempts+1 where id=r.id;
 items:=items||jsonb_build_array(jsonb_build_object('id',r.id,'claim_token',token,'email',lower(r.email),'recipient_name',r.full_name,'category',r.category,'payload',p));
 end loop;return items;end $$;
+create or replace function atg_private.sync_calendar_head_role() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+if new.active and new.sector_head then insert into atg_private.calendar_group_members(group_key,member_id) values('heads',new.id) on conflict do nothing;else delete from atg_private.calendar_group_members where group_key='heads' and member_id=new.id;end if;
+return new;end $$;
+revoke all on function atg_private.sync_calendar_head_role() from public,anon,authenticated;
+drop trigger if exists atg_calendar_head_role on atg_private.members;
+create trigger atg_calendar_head_role after insert or update of role,sector_head,active on atg_private.members for each row execute function atg_private.sync_calendar_head_role();
+
 notify pgrst,'reload schema';
 commit;

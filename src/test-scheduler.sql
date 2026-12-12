@@ -5,6 +5,7 @@ select id into pres from atg_private.members where active and role='President';s
 insert into atg_private.members(id,email,full_name,class_year,role,sector_head) values(head,'scheduler.head.'||left(head::text,8)||'@umich.edu','Scheduler Verification Sector Head',2029,'TMT Sector Head',true),(ic,'scheduler.ic.'||left(ic::text,8)||'@umich.edu','Scheduler Verification IC',2029,'Member',false),(ordinary,'scheduler.member.'||left(ordinary::text,8)||'@umich.edu','Scheduler Verification Member',2030,'Member',false);
 insert into auth.users(id,email,email_confirmed_at,aud,role) select v.auth_id,m.email,now(),'authenticated','authenticated' from (values(head,ha),(ic,ia),(ordinary,oa)) v(member_id,auth_id) join atg_private.members m on m.id=v.member_id;
 insert into atg_private.member_terms(member_id,semester,standing) values(head,'Winter 2027','sophomore'),(ic,'Winter 2027','sophomore'),(ordinary,'Winter 2027','freshman');
+if not exists(select 1 from atg_private.calendar_group_members where group_key='heads' and member_id=head) then raise exception 'New sector-head role did not update calendar membership';end if;
 insert into atg_private.desk_material_editors(member_id,sector,assigned_by) values(head,'TMT',pres);
 insert into atg_private.investment_committee(member_id) values(ic);
 select count(*) into count_before from atg_private.notification_outbox;

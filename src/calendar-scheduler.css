@@ -11,3 +11,4 @@ body[data-hub-view=dashboard] .scheduler-legend{display:none}body[data-hub-view=
 .calendar-tools{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}.calendar-view-controls{display:flex;flex-wrap:nowrap;justify-content:flex-end;min-width:0}.calendar-view-controls>select{width:150px;flex:none}.scheduler-view-switch{flex:none}
 @media(max-width:1100px){.calendar-tools{display:flex;flex-wrap:wrap;gap:12px}.calendar-view-controls{width:auto;flex:1;justify-content:flex-end}}
 @media(max-width:760px){.calendar-view-controls{width:100%;flex:1 1 100%;justify-content:space-between}.calendar-view-controls>select{width:min(150px,40vw)}.scheduler-view-switch button{padding:8px!important}}
+.scheduler-guest .team-avatar{width:27px;height:27px;flex:none;font-size:10px}.calendar-participant-row .team-avatar{width:31px;height:31px;flex:none}.scheduler-guest .team-profile-copy{min-width:0}
