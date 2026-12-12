@@ -5,6 +5,7 @@ function alumniRoleLocation(a){
  const exact=current.find(e=>norm(e.title)===norm(a.job_title));
  const role=exact||(current.length===1?current[0]:null);
  let place=String(role?.location||'').trim();
+ if(/^(?:on-site|hybrid|remote)$/i.test(place))return ''; 
  if(/^New York (?:City )?(?:Metro Area|Metropolitan Area)(?:, NY)?$/i.test(place))place='New York, NY';
  return place;
 }
@@ -38,4 +39,7 @@ showAlumnus=function(a){
  $('alumni-drawer').classList.remove('hidden');$('alumni-close').focus();
 };
 
+// Filters must use the enhanced renderer, preserving logos and text hierarchy.
+$('alumni-search').oninput=renderAlumni;
+['alumni-class','alumni-company','alumni-city'].forEach(id=>$(id).onchange=renderAlumni);
 setAlumniMode('cards');

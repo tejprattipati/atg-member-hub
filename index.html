@@ -225,6 +225,11 @@ body[data-hub-view=calendar] #meeting-grid{display:block!important}body[data-hub
 
 .alumni-company-tile>svg{width:28px;height:28px;color:#7a8b9b}
 
+.alumni-cards{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.alumni-card{transition:background .18s,transform .18s,box-shadow .18s}
+.alumni-card:hover{background:#edf2f6;color:#102944;transform:translateY(-2px);box-shadow:0 5px 16px #1029440c}
+.alumni-card:focus-visible{outline:2px solid #244a68;outline-offset:3px}
+
 #dashboard .dash-grid>article>h3,#dashboard .dash-summary-stack>.dash-card>h3{background:#183655;color:#fff;border-bottom-color:#183655}
 #dashboard .dash-summary-stack{display:grid;grid-template-rows:auto 1fr;gap:18px;min-width:0}
 #dashboard .dash-summary-stack>.dash-card>div{padding:20px;font-size:14px}
@@ -547,6 +552,7 @@ function alumniRoleLocation(a){
  const exact=current.find(e=>norm(e.title)===norm(a.job_title));
  const role=exact||(current.length===1?current[0]:null);
  let place=String(role?.location||'').trim();
+ if(/^(?:on-site|hybrid|remote)$/i.test(place))return ''; 
  if(/^New York (?:City )?(?:Metro Area|Metropolitan Area)(?:, NY)?$/i.test(place))place='New York, NY';
  return place;
 }
@@ -580,6 +586,9 @@ showAlumnus=function(a){
  $('alumni-drawer').classList.remove('hidden');$('alumni-close').focus();
 };
 
+// Filters must use the enhanced renderer, preserving logos and text hierarchy.
+$('alumni-search').oninput=renderAlumni;
+['alumni-class','alumni-company','alumni-city'].forEach(id=>$(id).onchange=renderAlumni);
 setAlumniMode('cards');
 
 // A member's summary always comes from their own protected attendance record.

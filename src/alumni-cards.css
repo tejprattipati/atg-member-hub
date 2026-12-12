@@ -35,3 +35,8 @@
 .alumni-card>.alumni-company-tile{top:18px;right:18px}
 
 .alumni-company-tile>svg{width:28px;height:28px;color:#7a8b9b}
+
+.alumni-cards{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.alumni-card{transition:background .18s,transform .18s,box-shadow .18s}
+.alumni-card:hover{background:#edf2f6;color:#102944;transform:translateY(-2px);box-shadow:0 5px 16px #1029440c}
+.alumni-card:focus-visible{outline:2px solid #244a68;outline-offset:3px}
