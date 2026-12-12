@@ -97,13 +97,20 @@ s=s.replace('</style></head>',(p/'calendar-polish.css').read_text()+'\n</style><
 s=s.replace('</script></body>',(p/'calendar-polish.js').read_text()+'\n</script></body>',1)
 # Release the sign-in overlay after access is verified; fetch independent tab data together.
 s=s.replace('await initAttendance(member);showHubTab();loadDashboard();await loadAttendance();await showMonth();await refreshMyExcuses();await refreshDirectory();await loadProfile();await refreshAlumni();await refreshPitches();await loadVotes();if(member.board_member){await refreshBoard();await refreshBoardMembers()}await initOperations(member)', 'showHubTab();done();await initAttendance(member);await Promise.allSettled([loadDashboard(),loadAttendance(),showMonth(),refreshMyExcuses(),refreshDirectory(),loadProfile(),refreshAlumni(),refreshPitches()]);if(member.board_member)await Promise.allSettled([refreshBoard(),refreshBoardMembers()]);await initOperations(member)')
-s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=calendar-polish3')
+s=s.replace("let tab=location.hash.startsWith('#desk/')?", "let tab=location.hash.startsWith('#calendar/event/')?'calendar':location.hash.startsWith('#desk/')?")
+s=s.replace('calendar|education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting)', 'calendar(?:\\/event\\/[a-fA-F0-9-]{36})?|education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting)')
+s=s.replace('for(const key of [selectedRate])', "for(const key of (ratesShowBoth?['SOFR','DGS10']:[selectedRate]))")
+s=s.replace('</style></head>',(p/'calendar-layout-fixes.css').read_text()+'\n'+(p/'rates-adaptive.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'calendar-event-links.js').read_text()+'\n'+(p/'rates-adaptive.js').read_text()+'\n</script></body>',1)
+s=s.replace('</style></head>',(p/'board-member-ballots.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'board-member-ballots.js').read_text()+'\n</script></body>',1)
+s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=calendar-links4')
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
  async function opsRpc(name,args={}){
   if(!member)throw new Error('Sign in first.');
-  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence'];
+  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence','atg_calendar_event_detail','atg_replace_desk_pitch','atg_pitch_member_votes'];
   if(!allowed.includes(name))throw new Error('Unsupported action.');
   const {data,error}=await supabase.rpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
@@ -121,8 +128,8 @@ c=c.replace('  return {opsRpc,attendanceSessions',upload_code+'  return {uploadP
 (p/'member-client.js').write_text(c)
 script=re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1];(p/'app.mjs').write_text(script)
 ids=re.findall(r'\bid="([^"]+)"',s);duplicates={x for x in ids if ids.count(x)>1};assert not duplicates,duplicates
-refs=set(re.findall(r"\$\('([^']+)'\)",script))-set(ids)-{'dashboard-openvotes','role-view-banner-text','role-view-panel','role-view-banner'};assert not refs,refs
-hook=Path('/private/tmp/atg-hook-original.ts').read_text()
+refs=set(re.findall(r"\$\('([^']+)'\)",script))-set(ids)-{'dashboard-rate-card','dashboard-openvotes','role-view-banner-text','role-view-panel','role-view-banner'};assert not refs,refs
+hook=(p/'email-hook.base.ts').read_text()
 hook=hook.replace("const payload=new Webhook", "const raw=await req.text();\n  if(JSON.parse(raw)?.kind==='attendance_tick')return await attendanceTick(req,raw);\n  const payload=new Webhook").replace('.verify(await req.text(),Object.fromEntries(req.headers))','.verify(raw,Object.fromEntries(req.headers))')
 hook+='\n'+(p/'notification-worker.ts').read_text();(p/'email-hook.ts').write_text(hook)
 print('Built protected UI, client and email hook. No duplicate or missing HTML IDs.')
