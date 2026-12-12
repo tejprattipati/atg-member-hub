@@ -1,4 +1,7 @@
 begin;
+create or replace function atg_private.is_org_manager() returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from atg_private.members m where m.id=atg_private.current_member_id() and m.active and m.board_member and (m.role in ('President','VP Internal Relations','VP Operations') or exists(select 1 from atg_private.portal_full_access a where a.member_id=m.id)))$$;
+revoke all on function atg_private.is_org_manager() from public,anon,authenticated;
+
 create or replace function public.atg_set_member_role(member_input uuid,role_input text,semester_input text) returns void language plpgsql security definer set search_path='' as $$
 declare actor uuid:=atg_private.current_member_id();m atg_private.members%rowtype;desk text;old_desk text;begin
 perform atg_private.require_board();
@@ -8,6 +11,9 @@ if semester_input !~ '^(Winter|Summer|Fall) [0-9]{4}$' or role_input not in ('Me
 old_desk:=case m.role when 'TMT Sector Head' then 'TMT' when 'Fixed Income Sector Head' then 'Fixed Income / Special Situations' when 'Healthcare Sector Head' then 'Healthcare' when 'Industrials Sector Head' then 'Industrials / Energy' when 'REGAL Sector Head' then 'REGAL' when 'Global Equities Sector Head' then 'Global Equities' end;
 desk:=case role_input when 'TMT Sector Head' then 'TMT' when 'Fixed Income Sector Head' then 'Fixed Income / Special Situations' when 'Healthcare Sector Head' then 'Healthcare' when 'Industrials Sector Head' then 'Industrials / Energy' when 'REGAL Sector Head' then 'REGAL' when 'Global Equities Sector Head' then 'Global Equities' end;
 update atg_private.members set role=role_input,board_member=role_input like 'VP %',sector_head=desk is not null where id=m.id;
+if role_input in ('VP Education','VP Professional Development','VP Internal Relations','VP Operations') then insert into atg_private.education_managers(member_id)values(m.id)on conflict do nothing;
+elsif m.role in ('VP Education','VP Professional Development','VP Internal Relations','VP Operations') and not exists(select 1 from atg_private.portal_full_access where member_id=m.id) then delete from atg_private.education_managers where member_id=m.id;end if;
+
 insert into atg_private.member_terms(member_id,semester,standing,sector_head) select m.id,semester_input,atg_private.standing_for(m.id,semester_input),desk is not null where atg_private.standing_for(m.id,semester_input) is not null on conflict(member_id,semester) do update set sector_head=excluded.sector_head;
 if old_desk is not null and old_desk is distinct from desk then delete from atg_private.desk_material_editors where member_id=m.id and sector=old_desk;end if;
 if desk is not null then insert into atg_private.desk_material_editors(member_id,sector,assigned_by) values(m.id,desk,actor) on conflict(member_id,sector) do nothing;end if;
