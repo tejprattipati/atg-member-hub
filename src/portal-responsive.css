@@ -1,0 +1,38 @@
+/* Layout follows the usable hub width, including the open sidebar. */
+#hub{width:100%;max-width:1680px;margin-inline:auto;min-width:0;container-type:inline-size;container-name:member-hub}
+#hub>section,#hub article,#hub .panel{min-width:0}
+.hub-sidebar .sidebar-brand{gap:14px;padding-left:12px!important;padding-right:6px!important}
+.hub-sidebar .portal-brand-name{font-size:10px;letter-spacing:.085em;padding-left:14px}
+.hub-sidebar a:not(.sidebar-brand){line-height:1.45}
+#hub input,#hub select,#hub textarea{min-width:0;max-width:100%}
+@container member-hub (max-width:1000px){
+ #dashboard .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard .dash-grid>.dash-card:last-child{grid-column:1/-1}
+ #dashboard-workspace{grid-template-columns:1fr}
+ .attendance-layout{grid-template-columns:1fr}
+ .sector-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container member-hub (max-width:720px){
+ #dashboard .dash-grid,.dashboard-secondary,.board-layout,.attendance-request-layout,.profile-layout,.integrated-voting,.desk-material-editor,.ops-two-cols,.ops-card-grid{grid-template-columns:1fr}
+ #dashboard .dash-grid>.dash-card:last-child{grid-column:auto}
+ .sector-cards{grid-template-columns:1fr}
+ .attendance-stats,.education-progress-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .board-form-grid{grid-template-columns:1fr}
+ .coffee-roster-row{grid-template-columns:1fr 1fr}
+ .coffee-roster-row>:first-child{grid-column:1/-1}
+ .session-member,#attendance-session-panel .attendance-filters{grid-template-columns:1fr}
+}
+@media(min-width:1800px){
+ body:has(#hub:not(.hidden)) main.wrap{padding-inline:clamp(48px,4vw,96px)}
+}
+@media(max-height:600px){
+ .hub-sidebar{padding-top:18px;padding-bottom:18px;gap:6px}
+ .hub-sidebar .sidebar-brand{padding-bottom:12px!important}
+ .hub-sidebar a:not(.sidebar-brand){padding-block:8px}
+}
+@media(max-width:480px){
+ body:has(#hub:not(.hidden)) main.wrap{padding-inline:14px}
+ #hub .panel{padding:20px 16px}
+ #hub .alumni-cards{grid-template-columns:1fr}
+ .portal-back-link{margin-bottom:20px}
+}

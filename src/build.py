@@ -120,6 +120,7 @@ s=s.replace("if(tab==='desk-detail')renderDeskRoute();","if(tab==='desk-detail')
 s=s.replace('education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting)', 'education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting|coffee-chats|strike-appeal\\/[a-f0-9]{64})')
 s=s.replace('</style></head>',(p/'coffee-chats.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'coffee-chats.js').read_text()+'\n</script></body>',1)
+s=s.replace('</style></head>',(p/'portal-responsive.css').read_text()+'\n</style></head>',1)
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
