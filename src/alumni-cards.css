@@ -33,3 +33,5 @@
 .alumni-card>.alumni-card-company{font-weight:500;color:#1a354f;margin-bottom:9px}
 .alumni-card>.alumni-card-meta{font-weight:400;color:#728396;font-size:12px}
 .alumni-card>.alumni-company-tile{top:18px;right:18px}
+
+.alumni-company-tile>svg{width:28px;height:28px;color:#7a8b9b}
