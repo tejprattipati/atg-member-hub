@@ -1,0 +1,71 @@
+# Portal operations
+
+## Attendance and discipline
+
+Board → Requests reviews excuses and corrections. Board → Strikes & reviews records participation strikes, shows automatic and manual history, voids erroneous manual records with a reason, and reviews threshold cases. Members see their own history in Attendance.
+
+Freshmen have two excused and two unexcused allowances separately per semester. Sophomores have two excused and three unexcused. Extra absences in each category produce membership strikes. A freshman missing their own pitch without advance notice receives an immediate strike. General-meeting sector heads have two excused allowances; no-notice absences are immediate sector-head strikes. Junior and senior attendance is excluded. Membership removal at three strikes and sector-head removal at two require a Board decision. Decisions and corrections are audited; role removal preserves historical attendance and membership removal preserves records.
+
+## Roles
+
+Board → Roles is available to the President, VP Internal Relations, and explicitly authorized full-access managers Ava Goldsmith and Amelia Kayi. Changes are validated on the server. The President and the operator's own role are protected; the editor cannot appoint another President. Sector-head role updates also update desk-material permissions. Removed members can be restored with a recorded reason. Recent role changes show the previous/new role, operator and timestamp.
+
+## Education
+
+Education is visible only to privately tagged semester participants and its managers: Tej Prattipati, Chris Louie, Ava Goldsmith, and Amelia Kayi. Untagged members, including other Board members, are rejected by the Education dashboard API. All freshmen receive the private tag by default; a saved inactive tag overrides that default. This tag is not included in directory responses. The Responses & scores member dropdown is built from active Education participants, including those with no attempts, and is visible only to education managers. These four managers create quizzes, manage private semester enrollment from Participants, and see class response/score history. Enrollment changes require a reason and are audited. Removing a participant preserves submissions. Responses & scores includes every active participant assigned to a published quiz, with Scheduled, Not started, In progress, Submitted, or Not submitted status; no attempt is silently treated as a zero. Quizzes can target freshmen or sophomore professional development; explicitly assigned sophomore sessions appear to that cohort. Each student sees only their own attempts and results.
+
+A quiz has an opening/closing window, time limit, questions, points and answer key. All dates are entered in America/Detroit. Answers autosave, deadlines and grading are enforced on the server, and expired attempts grade saved answers. A key is withheld until the session closes. A low-score strike cutoff is disabled by default and can be explicitly configured per quiz. One attempt can create at most one strike. Scores remain private to the student and education managers.
+
+## ATG Bot delivery
+
+The existing ATG Bot Google Apps Script deployment sends branded notices from atg.umich.bot@gmail.com. The ten-minute trigger invokes the existing signed-in-code Edge Function's secret-protected attendance branch. Supabase service credentials remain in the server environment; the static site never receives them. The existing sign-in webhook signature validation is preserved.
+
+The queue supports allowance warnings, strikes, pending Board threshold alerts, decisions, and denied excuses. Claims are leased, failed delivery retries with backoff, and per-message receipts suppress duplicates. Corrected or superseded notices are revalidated before delivery. A denied request's note and meeting details are included. Mail quota defers sending rather than silently dropping messages. The test helper emails only the President with a clearly marked test message. Board → Email delivery displays the latest 200 notices for the selected semester, with sent, queued, sending, deferred, failed and cancelled states. Board can request a retry of an unsent notice with a recorded reason. Sent or cancelled notices and active delivery claims cannot be retried. The retry preserves the message ID and sender receipt, preventing duplicate sends.
+
+Source: integrations/atg-bot/Code.gs and supabase/functions/atg-send-code/index.ts. No deployed secrets are stored in these files. Migrations must run in timestamp order; the final enable migration grants only server-checked application functions. Direct private-table access and notification-worker functions remain unavailable to browser clients.
+
+## Verification
+
+`tests/operations.sql` runs all fixtures inside a rolled-back transaction. It checks role restrictions, private grades and answer keys, cohort targeting, deadline grading, duplicate prevention, strike correction/removal/restoration, notice timing, queue leases and private sender access. `tests/test-mailer.cjs` verifies template escaping, secret checks, ATG Bot sender enforcement, quota handling and receipt deduplication with mocks. No real disciplinary notices or member changes are used as test fixtures.
+
+
+## Calendar and personal Google Calendar subscriptions
+
+The portal calendar supports month/agenda views, meeting-type filtering, day selection, month navigation, and meeting details. Detroit time is used consistently for calendar placement, creation and editing. Board can create and edit every meeting type, including private IC meetings. Meetings with recorded attendance or pending absence requests cannot be changed through the calendar editor, preserving the associated records. Cancelling an unrecorded meeting removes it from the active calendar and attendance-session picker, while keeping an audit trail and a cancellation record for calendar subscribers.
+
+Link calendar creates a unique read-only feed for the signed-in member. The member adds that URL using Google Calendar → Other calendars + → From URL. Each feed evaluates the member’s current roles on every request. General/pitch meetings are shared with all members; Board, sector-head, Education and IC meetings follow the relevant permissions. All Board members have calendar management access. Inactive memberships and revoked/reset links stop feed access. Google controls its own subscription-refresh schedule; this is a subscription, not a two-way Google editing connection.
+
+A SHA-256 hash validates each random calendar token. The sharing token is also retained in the private subscription row so its signed-in owner can copy the same URL again without breaking an existing subscription. Direct table access remains denied to browser clients; the authenticated subscription RPC returns only the caller’s own URL. Browser clients cannot read the subscription table or call the service-only feed-data RPC. The Edge Function performs the token lookup server-side and returns calendar data only. It has no member-directory contacts, quiz scores, or attendance details. Tokens and full feed URLs must never be logged. Deploy `supabase/functions/atg-calendar-feed/index.ts`; disable platform JWT verification only for this token-protected function. The final subscription-enable migration activates the own-member URL-generation RPC after access tests.
+
+## Pitch teams, materials and IC
+
+Desk cards keep their member lists collapsed by default. Expanding a desk shows its teams; selecting a team opens `#pitch/<id>` with the stage pipeline, real member profiles, stock/exchange/ticker, deck/model links, voting and authorized management controls. OPEN DECK and OPEN MODEL use inline PowerPoint/Excel file icons. Board can assign teams and edit all materials; desk heads can edit their desk’s materials. Analyst/Senior Analyst labels follow freshman/sophomore standing. Assignment and material changes are audited.
+
+Linked, uncancelled calendar agendas set Pitching. Open polls set Voting; a closed majority-Yes poll advances to IC; IC approval sets Portfolio. Cancelling an agenda does not leave a phantom Pitching stage. IC membership is an independent private permission, managed by the President or VP Internal in Roles. It never replaces a person’s public role or appears on directory cards. IC members see private IC meetings and may record committee decisions; all Board members can manage IC calendar events.
+
+`tests/calendar-pitch.sql` uses rollback-only fixtures to test linked team attendance buckets, material permissions, exchange labels, agenda/vote/IC stage transitions, private IC assignment, role-filtered feeds, token rotation/revocation, Board calendar editing, cancellation and retained attendance. `tests/test-calendar-feed.cjs` checks the encoder and request handler with mocks: UTC dates, escaping and line folding, fixed event IDs, rejected invalid/revoked tokens and private response headers. No test pitch, meeting, member, vote, subscription, or disciplinary action is retained.
+
+
+## Role-based creation and meeting participants
+
+The calendar’s Create event button lists only server-authorized groups. Board members can create and edit every group. Education managers can create Education sessions, private IC members can create IC meetings, and sector/desk heads can create meetings for their authorized head/desk groups. Non-Board creators can edit only their own events while retaining the required role; they cannot move an event into another group. Regular members can view permitted meetings without receiving organization-wide scheduling rights. The Board remains able to manage all events.
+
+Participant lists are computed from the group. General/pitch meetings include all active current members in graduation years 2027–2030, including juniors and seniors whose attendance is not tracked. Other groups use Board, private Education enrollment, private IC membership, or desk/team assignments as appropriate. Names, public roles, class years and headshots are shown only after an event-visibility check; participant responses exclude email, phone and private role flags. Participant lists are not sent as Google Calendar invitation/attendee lists.
+
+Group-specific creation and management live in the protected calendar API, not client-only dropdown checks. Internal desk meetings linked to a pitch do not advance its presentation stage. `tests/calendar-groups.sql` verifies group ownership, blocked cross-group creation/editing, private IC participants, Board-wide management and all-current-member participant coverage using rolled-back fixtures.
+
+`tests/education-access.sql` verifies the four managers, Ava/Amelia full-access permissions, denial for an untagged Board member, and private student results using rollback-only fixtures. Full-access tags are private and do not change public directory titles.
+
+## Calendar, sectors, IC and member editing
+
+Apply migrations in this order after the original scheduler: `group-rosters.sql`, `custom-meetings.sql`, `sector-desks.sql`, `ic-voting.sql`, `member-information.sql`.
+
+- Group rosters are restricted to President, VP Internal and VP Operations. Recruitment was intentionally omitted.
+- All Board members can maintain member information and positions. The President and an editor's own position are protected. Role changes are audited; membership removal is reversible.
+- Sector rosters apply to active stocks and new pitches. Completed attendance records and approved historical stocks are preserved.
+- Board and the appropriate sector heads manage desk stocks, ticker/exchange, private deck/model uploads, links and workflow stage. Uploads use a private Storage bucket; public pages never receive file keys or membership data.
+- Member voting remains separate from the committee's discussed decision. Every closed member poll reaches IC, regardless of its tally. Any IC member can record the decision. IC approval takes precedence; Board then records the fund addition in portal tracking.
+- ATG Bot sends one non-voter reminder after seven days while a poll is open. IC members are included as regular member voters. A completed ballot, closed poll or disabled member cancels a queued reminder. Existing polls start a new seven-day reminder window on activation.
+- Role Selector is an in-memory, read-only view preview. It is limited by the user's actual VP/President role, never changes account permissions and resets on a new page instance.
+
+Validation: `test-custom-meetings.sql`, `test-sector-desks.sql`, and `test-ic-member-information.sql` run inside a transaction that is rolled back. `test-mailer.cjs` checks sender behavior without sending real mail.

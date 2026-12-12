@@ -12,7 +12,7 @@ def replace(a,b):
 replace('<a href="#attendance-section">Attendance</a>','<a href="#attendance-section">Attendance</a><a href="#education" id="education-nav" class="hidden">Education</a>')
 replace('<section id="roles-workspace"','<section id="roles-workspace"') if False else None
 replace('<div class="board-layout">',(p/'board-operations.html').read_text()+'<div class="board-layout">')
-replace('<section id="board-review"','<div class="ops-board-tabs segmented" role="group" aria-label="Board workspace"><button type="button" data-ops-pane="requests" aria-pressed="true">Requests</button><button type="button" data-ops-pane="strikes" aria-pressed="false">Strikes &amp; reviews</button><button id="rosters-tab" type="button" data-ops-pane="rosters" aria-pressed="false" class="hidden">Group rosters</button><button id="roles-tab" type="button" data-ops-pane="roles" aria-pressed="false" class="hidden">Roles</button><button type="button" data-ops-pane="notifications" aria-pressed="false">Email delivery</button><button type="button" data-ops-pane="operations" aria-pressed="false">Meetings &amp; pitches</button></div><section data-ops-section="requests" id="board-review"')
+replace('<section id="board-review"','<div class="ops-board-tabs segmented" role="group" aria-label="Board workspace"><button type="button" data-ops-pane="requests" aria-pressed="true">Requests</button><button type="button" data-ops-pane="strikes" aria-pressed="false">Strikes &amp; reviews</button><button id="rosters-tab" type="button" data-ops-pane="rosters" aria-pressed="false" class="hidden">Group rosters</button><button id="roles-tab" type="button" data-ops-pane="roles" aria-pressed="false" class="hidden">Roles</button><button type="button" data-ops-pane="member-information" aria-pressed="false">Update Member Information</button><button type="button" data-ops-pane="notifications" aria-pressed="false">Email delivery</button><button type="button" data-ops-pane="operations" aria-pressed="false">Meetings &amp; pitches</button></div><section data-ops-section="requests" id="board-review"')
 replace('<section class="workspace-card board-team-tools">','<section data-ops-section="operations" class="workspace-card board-team-tools">')
 replace('<div class="board-layout">','<div data-ops-section="operations" class="board-layout">')
 replace('<section id="discipline-workspace"','<section data-ops-section="strikes" id="discipline-workspace"')
@@ -66,14 +66,32 @@ s=s.replace('</style></head>',(p/'group-rosters.css').read_text()+'\n</style></h
 s=s.replace('</script></body>',(p/'group-rosters.js').read_text()+'\n</script></body>',1)
 s=s.replace('</style></head>',(p/'calendar-action-icons.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'calendar-action-icons.js').read_text()+'\n</script></body>',1)
+s=s.replace('</style></head>',(p/'custom-meetings.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'custom-meetings.js').read_text()+'\n</script></body>',1)
+s=s.replace('<section id="pitch-detail"',(p/'sector-desks.html').read_text()+'<section id="pitch-detail"',1)
+s=s.replace("let tab=location.hash.startsWith('#pitch/')?","let tab=location.hash.startsWith('#desk/')?'desk-detail':location.hash.startsWith('#pitch/')?")
+s=s.replace("'pitch-detail']","'pitch-detail','desk-detail']")
+s=s.replace("if(tab==='pitch-detail')renderPitchRoute();","if(tab==='pitch-detail')renderPitchRoute();if(tab==='desk-detail')renderDeskRoute();")
+s=s.replace('<div id="pitch-team-picker"','<p class="subtle">The team follows the assigned sector roster.</p><div hidden id="pitch-team-picker"',1)
+s=s.replace('Assign pitch teams','Assign sector teams').replace('<label for="board-team-pitch">Pitch</label>','<label for="board-team-pitch">Sector</label>')
+s=s.replace('</style></head>',(p/'sector-desks.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'sector-desks.js').read_text()+'\n</script></body>',1)
+s=s.replace('<section data-ops-section="roles"',(p/'member-information.html').read_text()+'<section data-ops-section="roles"',1)
+s=s.replace('</script></body>',(p/'member-information.js').read_text()+'\n</script></body>',1)
+s=s.replace('</style></head>',(p/'role-selector.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'role-selector.js').read_text()+'\n</script></body>',1)
+s=s.replace("form.className='vote-ballot';","form.className='vote-ballot';form.dataset.pollId=poll.id;")
+s=s.replace('<div id="pitch-list"','<div id="pitch-filters" role="group" aria-label="Pitch status"></div><p id="pitch-filter-empty" class="subtle" hidden>No pitches in this view.</p><div id="pitch-list"',1)
+s=s.replace('</style></head>',(p/'ic-voting.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'ic-voting.js').read_text()+'\n</script></body>',1)
 s=s.replace('</script></body>',(p/'portal-navigation.js').read_text()+'\n</script></body>',1)
-s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=rosters1')
+s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=desks1')
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
  async function opsRpc(name,args={}){
   if(!member)throw new Error('Sign in first.');
-  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster'];
+  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added'];
   if(!allowed.includes(name))throw new Error('Unsupported action.');
   const {data,error}=await supabase.rpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
@@ -84,10 +102,14 @@ extra="""
 c=c.replace('  return {attendanceSessions',extra+'  return {opsRpc,attendanceSessions')
 c=c.replace("'atg_create_event_v5'","'atg_create_event_v6'").replace("'atg_board_create_pitch_v2'","'atg_board_create_pitch_v3'").replace('model_input:p.model});','model_input:p.model,exchange_input:p.exchange||null});')
 c=c.replace('savePitchMaterials(id,deck,model,team)',"savePitchMaterials(id,deck,model,team,exchange='')").replace("'atg_save_pitch_materials'","'atg_save_pitch_materials_v2'").replace('team_input:team});','team_input:team,exchange_input:exchange||null});')
+c=c.replace("for(const p of data.pitches||[])p.team_members=await resolvePhotos(p.team_members||[]);", "for(const p of data.pitches||[]){p.team_members=await resolvePhotos(p.team_members||[]);for(const kind of ['deck','model']){const value=p[kind+'_url'];p['raw_'+kind+'_url']=value;if(value?.startsWith('storage:pitch-materials/')){const {data:file,error:fileError}=await supabase.storage.from('pitch-materials').createSignedUrl(value.slice('storage:pitch-materials/'.length),3600);p[kind+'_url']=fileError?'':file.signedUrl}}}")
+upload_code=""" async function uploadPitchMaterial(pitchId,file,kind){if(!member)throw Error('Sign in first.');const ext=file.name.split('.').pop().toLowerCase(),allowed=kind==='deck'?['pdf','ppt','pptx']:['pdf','xls','xlsx','csv'];if(!allowed.includes(ext)||file.size>26214400)throw Error('Choose a supported file under 25 MB.');const path=pitchId+'/'+crypto.randomUUID()+'.'+ext;const {error}=await supabase.storage.from('pitch-materials').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(error)throw Error(error.message||'Unable to upload the material.');return 'storage:pitch-materials/'+path;}
+"""
+c=c.replace('  return {opsRpc,attendanceSessions',upload_code+'  return {uploadPitchMaterial,opsRpc,attendanceSessions')
 (p/'member-client.js').write_text(c)
 script=re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1];(p/'app.mjs').write_text(script)
 ids=re.findall(r'\bid="([^"]+)"',s);duplicates={x for x in ids if ids.count(x)>1};assert not duplicates,duplicates
-refs=set(re.findall(r"\$\('([^']+)'\)",script))-set(ids)-{'dashboard-openvotes'};assert not refs,refs
+refs=set(re.findall(r"\$\('([^']+)'\)",script))-set(ids)-{'dashboard-openvotes','role-view-banner-text','role-view-panel','role-view-banner'};assert not refs,refs
 hook=Path('/private/tmp/atg-hook-original.ts').read_text()
 hook=hook.replace("const payload=new Webhook", "const raw=await req.text();\n  if(JSON.parse(raw)?.kind==='attendance_tick')return await attendanceTick(req,raw);\n  const payload=new Webhook").replace('.verify(await req.text(),Object.fromEntries(req.headers))','.verify(raw,Object.fromEntries(req.headers))')
 hook+='\n'+(p/'notification-worker.ts').read_text();(p/'email-hook.ts').write_text(hook)

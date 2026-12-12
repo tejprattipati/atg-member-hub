@@ -138,7 +138,7 @@ if original.series_id is not null and scope_input<>'this' then
 select recurrence into next_rule from atg_private.calendar_series where id=original.series_id;
 if action_input='update' then
  day_shift:=local_start::date-(original.starts_at at time zone 'America/Detroit')::date;
- if next_rule->>'frequency'='weekly' then next_rule:=jsonb_set(next_rule,'{weekdays}',(select jsonb_agg(((v::int+day_shift)%7+7)%7) from jsonb_array_elements_text(next_rule->'weekdays') v));end if;
+ if next_rule->>'frequency'='weekly' then next_rule:=jsonb_set(next_rule,'{weekdays}',(select jsonb_agg(((v::int+day_shift)%7+7)%7) from jsonb_array_elements_text(coalesce(next_rule->'weekdays',jsonb_build_array(extract(dow from (original.starts_at at time zone 'America/Detroit'))::int))) v));end if;
  if next_rule ? 'until' then next_rule:=jsonb_set(next_rule,'{until}',to_jsonb(((next_rule->>'until')::date+day_shift)::text));end if;
  if scope_input='following' then
   if next_rule ? 'count' then next_rule:=jsonb_set(next_rule,'{count}',to_jsonb(changed));end if;
