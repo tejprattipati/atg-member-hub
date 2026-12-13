@@ -23,7 +23,7 @@ const miniHeader=attNode('div',undefined,'dashboard-mini-heading'),miniTitle=att
 const miniNavigation=attNode('div',undefined,'dashboard-mini-navigation'),miniMonthLabel=attNode('strong'),miniDays=attNode('div',undefined,'dashboard-mini-days');miniDays.setAttribute('aria-label','Calendar dates');
 for(const direction of [-1,1]){const b=attNode('button',undefined,'button-light');b.type='button';b.setAttribute('aria-label',(direction<0?'Previous':'Next')+' dashboard month');b.append(portalArrowIcon(direction<0?'left':'right'));b.onclick=()=>{miniMonth=new Date(miniMonth.getFullYear(),miniMonth.getMonth()+direction,1);loadDashboardMiniCalendar()};miniNavigation.append(b);if(direction<0)miniNavigation.append(miniMonthLabel)}
 miniCalendar.append(miniHeader,miniNavigation,miniDays);dashboardWorkspace.prepend(miniCalendar);
-const dashboardSecondary=$('dashboard').querySelector('.dashboard-secondary');dashboardSecondary.classList.add('dashboard-quick-updates');dashboardSecondary.prepend(dashboardSecondary.lastElementChild);dashboardWorkspace.append(dashboardSecondary);
+const dashboardSecondary=$('dashboard').querySelector('.dashboard-secondary');dashboardSecondary.classList.remove('dashboard-quick-updates');
 async function loadDashboardMiniCalendar(){
  const seq=++miniCalendarSequence,y=miniMonth.getFullYear(),m=miniMonth.getMonth();miniMonthLabel.textContent=miniMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});
  const key=y+'-'+String(m+1).padStart(2,'0'),next=new Date(y,m+1,1),end=next.getFullYear()+'-'+String(next.getMonth()+1).padStart(2,'0')+'-01T00:00';

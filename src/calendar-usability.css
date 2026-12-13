@@ -5,7 +5,7 @@
 #calendar-create-dialog .scheduler-title-input{border:1px solid #b9cad9!important;border-radius:8px;padding:12px 14px;background:#fff;font-size:20px;min-height:50px}
 #calendar-create-dialog .scheduler-title-input:focus{border-color:#315f85!important;box-shadow:0 0 0 3px #315f851a}
 .scheduler-title-hint{font-size:12px;line-height:1.6;color:#60798e;margin:8px 0 18px}
-#dashboard #dashboard-workspace{display:grid;grid-template-columns:minmax(280px,1fr) minmax(280px,1fr) minmax(230px,.85fr);gap:18px;align-items:start;margin-top:18px}
+#dashboard #dashboard-workspace{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
 #dashboard .dashboard-mini-calendar{padding:18px;min-width:0}
 .dashboard-mini-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.dashboard-mini-heading h3{margin:0!important;font-size:16px!important;background:transparent!important;color:#183655!important;border:0!important;padding:0!important}
 .dashboard-mini-heading .button-light{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 12px;font-size:14px;white-space:nowrap;border-radius:8px;text-decoration:none}
@@ -15,8 +15,19 @@
 #dashboard .dashboard-quick-updates{display:grid;grid-template-columns:1fr;gap:16px;margin:0;min-width:0}#dashboard .dashboard-quick-updates .dash-card{min-height:0}#dashboard .dashboard-quick-updates .dash-card>div{padding:16px}#dashboard .dashboard-quick-updates h3{font-size:15px;padding:15px 16px}#dashboard #dashboard-rate-card{height:auto;align-self:start;min-height:0}#dashboard #dashboard-rates svg{max-height:150px!important}#dashboard .dash-summary-stack #dashboard-next{min-height:0}
 @media(max-width:1150px){#dashboard #dashboard-workspace{grid-template-columns:minmax(260px,1fr) minmax(260px,1fr)}#dashboard .dashboard-quick-updates{grid-column:1/-1;grid-template-columns:1fr 1fr}}
 @media(max-width:650px){#dashboard #dashboard-workspace{grid-template-columns:minmax(0,1fr);gap:14px}#dashboard .dashboard-quick-updates{grid-column:auto;grid-template-columns:1fr}#calendar #calendar-create,#calendar #calendar-connect{font-size:15px!important;min-height:46px;padding:10px 13px!important}#calendar .calendar-header-actions{gap:10px}#dashboard .dashboard-mini-calendar{padding:16px}}
-/* Keep summaries to one row so reports remain in the first dashboard screen. */
-#dashboard .dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}#dashboard .dash-summary-stack{display:contents}#dashboard .dash-grid>.dash-card,#dashboard .dash-summary-stack>.dash-card{min-height:0}#dashboard .dash-grid .dash-card>h3{font-size:15px;padding:15px 16px}#dashboard .dash-grid .dash-card>div,#dashboard .dash-summary-stack>.dash-card>div{padding:16px;font-size:13px}#dashboard .dash-absence-number{font-size:30px}#dashboard .dash-absence-detail{margin:4px 0 8px!important}#dashboard .pitch-member-profiles{display:none}#dashboard-events .dash-item:nth-child(n+3),#dashboard-pitches .dash-item:nth-child(n+3){display:none}
-@media(max-width:1150px){#dashboard .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){#dashboard .dash-grid{gap:12px}#dashboard .dash-grid .dash-card>h3{font-size:13px;padding:13px}#dashboard .dash-grid .dash-card>div,#dashboard .dash-summary-stack>.dash-card>div{padding:13px}.dash-attendance-link{font-size:11px;padding:8px}}
-@media(max-width:650px){#dashboard .dashboard-quick-updates{order:0}#dashboard #dashboard-mini-calendar{order:1}#dashboard #dashboard-rate-card{order:2}}
+
+/* Restore standard dashboard cards; retain the compact calendar and a wide Rates card. */
+#dashboard .dash-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#dashboard .dash-grid>.dash-card{grid-column:auto!important}
+#dashboard .dash-summary-stack{display:grid;grid-template-rows:auto auto;gap:18px}
+#dashboard #dashboard-rate-card{align-self:start}
+#dashboard #dashboard-rates svg{max-height:240px!important}
+#dashboard .dashboard-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+#dashboard .dashboard-secondary>.dash-card{min-height:150px}
+#dashboard-rate-card .rate-control-row{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px 0}
+#dashboard-rate-card .rate-tabs{flex-wrap:nowrap;flex:none;margin:0}
+#dashboard-rate-card .rate-tabs button{white-space:nowrap}
+@media(max-width:1150px) and (min-width:901px){#dashboard #dashboard-workspace{grid-template-columns:minmax(260px,310px) minmax(0,1fr)}}
+@media(max-width:900px){#dashboard #dashboard-workspace{grid-template-columns:minmax(260px,330px) minmax(0,1fr)}}
+@media(max-width:760px){#dashboard #dashboard-workspace{grid-template-columns:1fr}#dashboard #dashboard-rate-card .rate-control-row{gap:10px;padding:16px 16px 0}#dashboard-rate-card .rate-tabs button{padding:7px 8px}#dashboard .dashboard-secondary{grid-template-columns:1fr}}
+@media(max-width:650px){#dashboard .dash-grid{grid-template-columns:1fr}#dashboard .dash-summary-stack{display:grid}#dashboard .dashboard-secondary{margin-top:14px}#dashboard-rate-card .rate-control-row{gap:6px!important;padding:14px 12px 0!important}#dashboard-rate-card .rate-tabs{gap:1px;padding:3px}#dashboard-rate-card .rate-tabs button{font-size:10px;padding:7px 6px}}
