@@ -121,12 +121,15 @@ s=s.replace('education|board|attendance-section|pitches-section|dashboard|curren
 s=s.replace('</style></head>',(p/'coffee-chats.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'coffee-chats.js').read_text()+'\n</script></body>',1)
 s=s.replace('</style></head>',(p/'portal-responsive.css').read_text()+'\n</style></head>',1)
+# Final calendar title, readable actions and compact dashboard calendar.
+s=s.replace('</style></head>',(p/'calendar-usability.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'calendar-usability.js').read_text()+'\n</script></body>',1)
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
  async function opsRpc(name,args={}){
   if(!member)throw new Error('Sign in first.');
-  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence','atg_calendar_event_detail','atg_replace_desk_pitch','atg_pitch_member_votes','atg_finalize_attendance','atg_coffee_workspace','atg_coffee_config','atg_coffee_confirm','atg_coffee_notice','atg_coffee_review','atg_strike_appeal_context','atg_submit_strike_appeal','atg_appeal_workspace','atg_review_strike_appeal','atg_alumni_contact_details'];
+  const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence','atg_calendar_event_detail','atg_replace_desk_pitch','atg_pitch_member_votes','atg_finalize_attendance','atg_coffee_workspace','atg_coffee_config','atg_coffee_confirm','atg_coffee_progress','atg_coffee_notice','atg_coffee_review','atg_strike_appeal_context','atg_submit_strike_appeal','atg_appeal_workspace','atg_review_strike_appeal','atg_alumni_contact_details'];
   if(!allowed.includes(name))throw new Error('Unsupported action.');
   const {data,error}=await supabase.rpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
@@ -150,8 +153,3 @@ hook=(p/'email-hook.base.ts').read_text()
 hook=hook.replace("const payload=new Webhook", "const raw=await req.text();\n  if(JSON.parse(raw)?.kind==='attendance_tick')return await attendanceTick(req,raw);\n  const payload=new Webhook").replace('.verify(await req.text(),Object.fromEntries(req.headers))','.verify(raw,Object.fromEntries(req.headers))')
 hook+='\n'+(p/'notification-worker.ts').read_text();(p/'email-hook.ts').write_text(hook)
 print('Built protected UI, client and email hook. No duplicate or missing HTML IDs.')
-
-# Final calendar title, readable actions and compact dashboard calendar.
-s=s.replace('</style></head>',(p/'calendar-usability.css').read_text()+'\n</style></head>',1)
-s=s.replace('</script></body>',(p/'calendar-usability.js').read_text()+'\n</script></body>',1)
-(p/'index.html').write_text(s)
