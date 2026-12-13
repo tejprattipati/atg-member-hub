@@ -1,5 +1,9 @@
 // Added to the existing ATG Bot send-email hook; all credentials remain server-side.
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+function titleCaseSubject(value){
+ const small=new Set(['a','an','and','as','at','but','by','for','in','nor','of','on','or','per','the','to','via','vs']);
+ let first=true;return String(value).replace(/[A-Za-z]+(?:['’][A-Za-z]+)?/g,(word,offset,text)=>{const boundary=first||/[·:—–-]\s*$/.test(text.slice(0,offset));first=false;if(!boundary&&small.has(word.toLowerCase()))return word.toLowerCase();return word===word.toUpperCase()?word:word[0].toUpperCase()+word.slice(1);});
+}
 function attendanceMail(row:any){
  const p=row.payload||{},count=Number(p.count||0),head=row.category.includes('sector_head'),label=head?'sector-head':'membership';
  let title='Attendance update',subject='ATG attendance update',copy='';
@@ -26,7 +30,7 @@ function attendanceMail(row:any){
  const action=row.category==='vote_reminder'||p.preview_vote_reminder?'Review pitch &amp; vote':row.category.startsWith('coffee_')?'Open coffee chats':row.category.endsWith('_review')?'Review in Board':'Open Member Hub';
  const button='<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:30px;border-collapse:separate;"><tr><td bgcolor="#183655" style="background-color:#183655;border:1px solid #183655;border-radius:9px;text-align:center;"><a href="'+url+'" target="_blank" style="display:block;padding:15px 24px;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:600;letter-spacing:0.2px;text-decoration:none;color:#ffffff!important;border-radius:9px;">'+action+'</a></td></tr></table>';
  const html='<!doctype html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:28px 12px;background:#edf1f4;color:#0b1d33;-webkit-text-size-adjust:100%;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden"><tr><td style="padding:26px 34px;border-bottom:4px solid #0b1d33"><table role="presentation"><tr><td style="padding-right:20px"><img src="https://atgumich.com/assets/images/atg-logo.png" width="92" alt="ATG" style="display:block;width:92px;height:auto"></td><td style="padding-left:20px;border-left:1px solid #c4ced8;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.6;font-weight:600;letter-spacing:2px;color:#193b59;">MEMBER<br>HUB</td></tr></table></td></tr><tr><td style="padding:38px 34px"><p style="margin:0 0 14px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.5;font-weight:600;letter-spacing:1.5px;color:#65778a;text-transform:uppercase;">'+esc(p.semester||'APEX TRADING GROUP')+'</p><h1 style="font-family:Georgia,Times,serif;font-size:34px;font-weight:400;line-height:1.18;letter-spacing:-0.5px;color:#102b45;margin:0 0 26px;">'+title+'</h1><p style="'+bodyFont+'margin:0 0 14px;font-weight:600;color:#183655;">Hi '+esc(row.recipient_name?.split(' ')[0]||'there')+',</p><p style="'+bodyFont+'margin:0;">'+copy+'</p>'+note+button+appeal+'</td></tr><tr><td style="padding:20px 34px;background:#0b1d33;color:#d4dde6;font-family:Helvetica,Arial,sans-serif;font-size:10px;line-height:1.6;font-weight:500;letter-spacing:1px;">APEX TRADING GROUP · UNIVERSITY OF MICHIGAN</td></tr></table></td></tr></table></body></html>';
- return {id:row.id,email:row.email,subject:String(subject).replace(/[\r\n]/g,' ').slice(0,180),html,text:copy.replace(/<[^>]*>/g,'')+(p.note?'\n\n'+p.note:'')+'\n\n'+url+(appealUrl?'\nAppeal strike: '+appealUrl:'')};
+ return {id:row.id,email:row.email,subject:titleCaseSubject(subject).replace(/[\r\n]/g,' ').slice(0,180),html,text:copy.replace(/<[^>]*>/g,'')+(p.note?'\n\n'+p.note:'')+'\n\n'+url+(appealUrl?'\nAppeal strike: '+appealUrl:'')};
 }
 // Fixed-recipient previews use the production renderer and sender without changing member records.
 function notificationPreviews(){
@@ -46,12 +50,10 @@ function notificationPreviews(){
  for(const category of ['membership','sector_head'])add('Board review — '+category,category+'_review',{category,count:category==='membership'?3:2,member_name:'Example Member'});
  for(const category of ['membership','sector_head'])for(const decision of ['removed','retained'])add('Board decision — '+category+' '+decision,'discipline_decision',{category,decision});
  return cases.map((c,i)=>{
-  const mail=attendanceMail({id:'20261212-0000-4000-8000-'+String(i+1).padStart(12,'0'),email:'tprattip@umich.edu',recipient_name:'Tej Prattipati',category:c.category,payload:c.payload});
-  const banner='EXAMPLE ONLY — '+c.label+'. No record, vote, strike, or membership status has changed.';
-  mail.subject='[ATG PREVIEW '+String(i+1).padStart(2,'0')+'/'+cases.length+'] '+c.label;
-  mail.html=mail.html.replace('<h1 style=', '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;padding:14px 16px;background:#fff8df;border:1px solid #e8d99a;border-radius:8px;color:#715b1b;margin:0 0 24px;">'+esc(banner)+'</p><h1 style=');
-  mail.html=mail.html.replaceAll('https://members.atgumich.com/index.html#strike-appeal/'+'a'.repeat(64),'https://members.atgumich.com/index.html#attendance-section').replace('>Appeal strike</a>','>Appeal strike (preview only; opens attendance)</a>');
-  mail.text=banner+'\n\n'+mail.text.replaceAll('https://members.atgumich.com/index.html#strike-appeal/'+'a'.repeat(64),'https://members.atgumich.com/index.html#attendance-section');return mail;
+  const mail=attendanceMail({id:'20261212-0001-4000-8000-'+String(i+1).padStart(12,'0'),email:'tprattip@umich.edu',recipient_name:'Tej Prattipati',category:c.category,payload:c.payload});
+  // These are the unchanged production email layout and subject. No member records are written.
+  mail.html=mail.html.replaceAll('https://members.atgumich.com/index.html#strike-appeal/'+'a'.repeat(64),'https://members.atgumich.com/index.html#attendance-section').replace('>Appeal strike</a>','>Appeal strike (sample)</a>');
+  mail.text=mail.text.replaceAll('https://members.atgumich.com/index.html#strike-appeal/'+'a'.repeat(64),'https://members.atgumich.com/index.html#attendance-section');return mail;
  });
 }
 

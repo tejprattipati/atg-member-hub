@@ -66,7 +66,12 @@ function testAttendanceNotification() {
 function assertSender_() {
   if (Session.getEffectiveUser().getEmail().toLowerCase() !== ATG_OWNER) throw new Error('U-M sender account required');
 }
+function titleCaseSubject(value){
+ const small=new Set(['a','an','and','as','at','but','by','for','in','nor','of','on','or','per','the','to','via','vs']);
+ let first=true;return String(value).replace(/[A-Za-z]+(?:['’][A-Za-z]+)?/g,(word,offset,text)=>{const boundary=first||/[·:—–-]\s*$/.test(text.slice(0,offset));first=false;if(!boundary&&small.has(word.toLowerCase()))return word.toLowerCase();return word===word.toUpperCase()?word:word[0].toUpperCase()+word.slice(1);});
+}
 function sendHelperMail_(message) {
+  message={...message,subject:titleCaseSubject(message.subject)};
   assertSender_();
   if (!/^[a-z0-9][a-z0-9._-]{1,31}@umich[.]edu$/i.test(String(message.to||'')) || /[\r\n]/.test(String(message.subject||''))) throw new Error('Invalid message');
   const encode=value=>Utilities.base64Encode(String(value),Utilities.Charset.UTF_8);
