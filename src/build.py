@@ -129,6 +129,8 @@ s=s.replace('<head>','<head><link rel="manifest" href="/manifest.webmanifest"><l
 s=s.replace('</style></head>',(p/'pwa-app.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'pwa-app.js').read_text()+'\n</script></body>',1)
 s=s.replace('member-client.js?v=coffee-progress2','member-client.js?v=pwa-push1')
+s=s.replace('</style></head>',(p/'pitch-team-cards.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'pitch-team-cards.js').read_text()+'\n</script></body>',1)
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
