@@ -2,8 +2,23 @@
 // Supabase restores the saved session on this device; explicit sign-out clears it.
 export function createMemberClient(supabase) {
   let member = null;
+  // Join simultaneous identical reads only; never cache results or combine writes.
+  const sharedReads=new Map();
+  const sharedReadNames=new Set(['atg_calendar_events','atg_my_attendance','atg_my_excuses','atg_board_excuses','atg_directory_profiles','atg_alumni','atg_board_members','atg_my_profile','atg_open_votes','atg_vote_history','atg_pitch_workspace','atg_desk_editors','atg_attendance_sessions','atg_session_attendance','atg_attendance_workspace','atg_attendance_requests','atg_ops_access','atg_discipline_workspace','atg_my_strike_history','atg_role_workspace','atg_education_dashboard','atg_education_roster','atg_board_notifications','atg_role_activity','atg_ic_roster','atg_calendar_access','atg_calendar_participants','atg_group_rosters','atg_sector_teams','atg_member_information','atg_pitch_history','atg_event_absence_workspace','atg_calendar_event_detail','atg_coffee_workspace','atg_market_updates']);
+  async function readRpc(name,args){
+    if(!sharedReadNames.has(name))return supabase.rpc(name,args);
+    const owner=member?.id,key=JSON.stringify([owner,name,args||{}]);
+    if(!sharedReads.has(key)){
+      const pending=Promise.resolve().then(()=>supabase.rpc(name,args));sharedReads.set(key,pending);
+      pending.then(()=>{if(sharedReads.get(key)===pending)sharedReads.delete(key)},()=>{if(sharedReads.get(key)===pending)sharedReads.delete(key)});
+    }
+    const result=await sharedReads.get(key);
+    if(member?.id!==owner)return {data:null,error:{message:'Your session changed. Please sign in again.'}};
+    return structuredClone(result);
+  }
+
   async function loadMember() {
-    const result = await supabase.rpc('atg_me');
+    const result = await readRpc('atg_me');
     if (result.error || !result.data || result.data.length !== 1) {
       await supabase.auth.signOut();
       const err=new Error('This account does not have access to the member hub.'); err.code='NOT_MEMBER'; throw err;
@@ -47,13 +62,13 @@ export function createMemberClient(supabase) {
   }
   async function events(start,end) {
     if (!member) throw new Error('Sign in first.');
-    const {data,error}=await supabase.rpc('atg_calendar_events',{start_range:start.toISOString(),end_range:end.toISOString()});
+    const {data,error}=await readRpc('atg_calendar_events',{start_range:start.toISOString(),end_range:end.toISOString()});
     if (error) throw new Error('Unable to load meetings.');
     return data;
   }
   async function attendance(semester) {
     if (!member) throw new Error('Sign in first.');
-    const {data,error}=await supabase.rpc('atg_my_attendance',{requested_semester:semester});
+    const {data,error}=await readRpc('atg_my_attendance',{requested_semester:semester});
     if (error) throw new Error('Unable to load attendance.');
     return data;
   }
@@ -61,24 +76,24 @@ export function createMemberClient(supabase) {
     if (!member) throw new Error('Sign in first.');
     const text=String(reason||'').trim();
     if (text.length<5 || text.length>2000) throw new Error('Enter a reason between 5 and 2,000 characters.');
-    const {data,error}=await supabase.rpc('atg_request_excuse',{event_id_input:eventId,reason_input:text});
+    const {data,error}=await readRpc('atg_request_excuse',{event_id_input:eventId,reason_input:text});
     if(error) throw new Error(error.code==='23505'?'You already submitted an absence request for this meeting.':'Unable to submit the request. Please try again.');
     return data;
   }
   async function myExcuses(){
     if(!member) throw new Error('Sign in first.');
-    const {data,error}=await supabase.rpc('atg_my_excuses');
+    const {data,error}=await readRpc('atg_my_excuses');
     if(error) throw new Error('Unable to load requests.'); return data;
   }
   async function boardExcuses(){
     if(!member?.board_member) throw new Error('Board access required.');
-    const {data,error}=await supabase.rpc('atg_board_excuses');
+    const {data,error}=await readRpc('atg_board_excuses');
     if(error) throw new Error('Unable to load board requests.'); return data;
   }
   async function reviewExcuse(id,decision,note=''){
     if(!member?.board_member) throw new Error('Board access required.');
     if(!['approved','denied'].includes(decision)) throw new Error('Choose a decision.');
-    const {error}=await supabase.rpc('atg_review_excuse',{request_id_input:id,decision_input:decision,note_input:note});
+    const {error}=await readRpc('atg_review_excuse',{request_id_input:id,decision_input:decision,note_input:note});
     if(error) throw new Error('Unable to review the request.');
   }
   // Reuse authorized image links for their existing one-hour lifetime. Fresh signatures
@@ -102,24 +117,24 @@ export function createMemberClient(supabase) {
   }
   async function directory(){
     if(!member) throw new Error('Sign in first.');
-    const {data,error}=await supabase.rpc('atg_directory_profiles');
+    const {data,error}=await readRpc('atg_directory_profiles');
     if(error) throw new Error('Unable to load the member directory.');
     return resolvePhotos(data || []);
   }
   async function alumni(){
     if(!member) throw new Error('Sign in first.');
-    const {data,error}=await supabase.rpc('atg_alumni');
+    const {data,error}=await readRpc('atg_alumni');
     if(error) throw new Error('Unable to load the alumni directory.');
     return data || [];
   }
   async function boardMembers(){
     if(!member?.board_member) throw new Error('Board access required.');
-    const {data,error}=await supabase.rpc('atg_board_members');
+    const {data,error}=await readRpc('atg_board_members');
     if(error) throw new Error('Unable to load members.'); return data;
   }
   async function createEvent(event){
     if(!member?.board_member) throw new Error('Board access required.');
-    const {data,error}=await supabase.rpc('atg_create_event_v6',{
+    const {data,error}=await readRpc('atg_create_event_v6',{
       title_input:event.title,type_input:event.type,starts_input:event.startsAt,ends_input:event.endsAt||null,
       location_input:event.location||null,semester_input:event.semester,required_input:!!event.required,pitch_input:event.pitchId||null,education_input:event.education||'freshman'
     });
@@ -127,44 +142,44 @@ export function createMemberClient(supabase) {
   }
   async function recordAttendance(record){
     if(!member?.board_member) throw new Error('Board access required.');
-    const {error}=await supabase.rpc('atg_record_attendance',{
+    const {error}=await readRpc('atg_record_attendance',{
       event_input:record.eventId,member_input:record.memberId,status_input:record.status,
       notice_input:record.noticeGiven,own_pitch_input:!!record.ownPitch
     });
     if(error) throw new Error('Unable to save attendance.');
   }
-  async function pitches(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_pitch_list');if(error)throw new Error('Unable to load pitches.');return data||[];}
-  async function createPitch(p){if(!member?.board_member)throw new Error('Board access required.');const {data,error}=await supabase.rpc('atg_board_create_pitch_v3',{title_input:p.title,ticker_input:p.ticker,sector_input:p.sector,date_input:p.date||null,status_input:p.status,members_input:p.members||[],semester_input:p.semester,deck_input:p.deck,model_input:p.model,exchange_input:p.exchange||null});if(error)throw new Error('Unable to save the pitch. Check the details and try again.');return data;}
-  async function profile(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_my_profile');if(error||!data)throw new Error('Unable to load your profile.');return (await resolvePhotos([data]))[0];}
-  async function updateProfile(values){if(!member)throw new Error('Sign in first.');const {error}=await supabase.rpc('atg_update_profile',{phone_input:values.phone,show_phone_input:values.showPhone,linkedin_input:values.linkedin,contact_email_input:values.email});if(error)throw new Error('Unable to save. Check your phone number, email, and LinkedIn profile URL.');}
-  async function openVotes(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_open_votes');if(error)throw new Error('Unable to load open votes.');return data||[];}
-  async function voteHistory(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_vote_history');if(error)throw new Error('Unable to load your vote history.');return data||[];}
-  async function castVote(pollId,choice){if(!member)throw new Error('Sign in first.');if(!['yes','no','abstain'].includes(choice))throw new Error('Choose an option.');const {error}=await supabase.rpc('atg_cast_vote',{poll_input:pollId,choice_input:choice});if(error)throw new Error('Unable to save your vote. The ballot may have closed.');}
-  async function uploadPhoto(blob){if(!member)throw new Error('Sign in first.');if(!blob||blob.size>5242880||blob.type!=='image/jpeg')throw new Error('Choose a JPEG or PNG under 5 MB.');const {data:userData,error:userError}=await supabase.auth.getUser();if(userError||!userData?.user)throw new Error('Sign in again to update your photo.');const path='self/'+userData.user.id+'/'+crypto.randomUUID()+'.jpg';const {error:uploadError}=await supabase.storage.from('member-headshots').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(uploadError)throw new Error('Unable to upload your photo. Please try again.');const {error}=await supabase.rpc('atg_set_my_photo',{path_input:path});if(error)throw new Error('Your photo uploaded but could not be attached. Please try again.');return profile();}
+  async function pitches(){if(!member)throw new Error('Sign in first.');const {data,error}=await readRpc('atg_pitch_list');if(error)throw new Error('Unable to load pitches.');return data||[];}
+  async function createPitch(p){if(!member?.board_member)throw new Error('Board access required.');const {data,error}=await readRpc('atg_board_create_pitch_v3',{title_input:p.title,ticker_input:p.ticker,sector_input:p.sector,date_input:p.date||null,status_input:p.status,members_input:p.members||[],semester_input:p.semester,deck_input:p.deck,model_input:p.model,exchange_input:p.exchange||null});if(error)throw new Error('Unable to save the pitch. Check the details and try again.');return data;}
+  async function profile(){if(!member)throw new Error('Sign in first.');const {data,error}=await readRpc('atg_my_profile');if(error||!data)throw new Error('Unable to load your profile.');return (await resolvePhotos([data]))[0];}
+  async function updateProfile(values){if(!member)throw new Error('Sign in first.');const {error}=await readRpc('atg_update_profile',{phone_input:values.phone,show_phone_input:values.showPhone,linkedin_input:values.linkedin,contact_email_input:values.email});if(error)throw new Error('Unable to save. Check your phone number, email, and LinkedIn profile URL.');}
+  async function openVotes(){if(!member)throw new Error('Sign in first.');const {data,error}=await readRpc('atg_open_votes');if(error)throw new Error('Unable to load open votes.');return data||[];}
+  async function voteHistory(){if(!member)throw new Error('Sign in first.');const {data,error}=await readRpc('atg_vote_history');if(error)throw new Error('Unable to load your vote history.');return data||[];}
+  async function castVote(pollId,choice){if(!member)throw new Error('Sign in first.');if(!['yes','no','abstain'].includes(choice))throw new Error('Choose an option.');const {error}=await readRpc('atg_cast_vote',{poll_input:pollId,choice_input:choice});if(error)throw new Error('Unable to save your vote. The ballot may have closed.');}
+  async function uploadPhoto(blob){if(!member)throw new Error('Sign in first.');if(!blob||blob.size>5242880||blob.type!=='image/jpeg')throw new Error('Choose a JPEG or PNG under 5 MB.');const {data:userData,error:userError}=await supabase.auth.getUser();if(userError||!userData?.user)throw new Error('Sign in again to update your photo.');const path='self/'+userData.user.id+'/'+crypto.randomUUID()+'.jpg';const {error:uploadError}=await supabase.storage.from('member-headshots').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(uploadError)throw new Error('Unable to upload your photo. Please try again.');const {error}=await readRpc('atg_set_my_photo',{path_input:path});if(error)throw new Error('Your photo uploaded but could not be attached. Please try again.');return profile();}
   async function signOut(){clearPhotoLinks();member=null;await supabase.auth.signOut();}
 
-  async function attendanceWorkspace(semester,memberId=null){const {data,error}=await supabase.rpc('atg_attendance_workspace',{semester_input:semester,member_input:memberId||null});if(error)throw new Error('Unable to load attendance. Please try again.');return data;}
-  async function attendanceRequests(board=false,semester=null){const {data,error}=await supabase.rpc('atg_attendance_requests',{board_view:board,semester_input:semester});if(error)throw new Error('Unable to load attendance requests.');return data||[];}
-  async function reportAttendance(eventId,status,reason){const text=String(reason).trim();if(text.length<5||text.length>2000)throw new Error('Enter an explanation between 5 and 2,000 characters.');const {error}=await supabase.rpc('atg_request_attendance_correction',{event_input:eventId,status_input:status,reason_input:text});if(error)throw new Error(error.message||'Unable to submit your report.');}
-  async function reviewAttendanceRequest(kind,id,decision,note){if(!member?.board_member)throw new Error('Board access required.');const {error}=await supabase.rpc('atg_review_attendance_request',{kind_input:kind,request_input:id,decision_input:decision,note_input:note||null});if(error)throw new Error(error.message||'Unable to save the review.');}
+  async function attendanceWorkspace(semester,memberId=null){const {data,error}=await readRpc('atg_attendance_workspace',{semester_input:semester,member_input:memberId||null});if(error)throw new Error('Unable to load attendance. Please try again.');return data;}
+  async function attendanceRequests(board=false,semester=null){const {data,error}=await readRpc('atg_attendance_requests',{board_view:board,semester_input:semester});if(error)throw new Error('Unable to load attendance requests.');return data||[];}
+  async function reportAttendance(eventId,status,reason){const text=String(reason).trim();if(text.length<5||text.length>2000)throw new Error('Enter an explanation between 5 and 2,000 characters.');const {error}=await readRpc('atg_request_attendance_correction',{event_input:eventId,status_input:status,reason_input:text});if(error)throw new Error(error.message||'Unable to submit your report.');}
+  async function reviewAttendanceRequest(kind,id,decision,note){if(!member?.board_member)throw new Error('Board access required.');const {error}=await readRpc('atg_review_attendance_request',{kind_input:kind,request_input:id,decision_input:decision,note_input:note||null});if(error)throw new Error(error.message||'Unable to save the review.');}
 
- async function pitchWorkspace(){const {data,error}=await supabase.rpc('atg_pitch_workspace');if(error)throw new Error('Unable to load pitch workflows.');for(const p of data.pitches||[]){p.team_members=await resolvePhotos(p.team_members||[]);for(const kind of ['deck','model']){const value=p[kind+'_url'];p['raw_'+kind+'_url']=value;if(value?.startsWith('storage:pitch-materials/')){const {data:file,error:fileError}=await supabase.storage.from('pitch-materials').createSignedUrl(value.slice('storage:pitch-materials/'.length),3600);p[kind+'_url']=fileError?'':file.signedUrl}}}return data;}
- async function savePitchMaterials(id,deck,model,team,exchange=''){const {error}=await supabase.rpc('atg_save_pitch_materials_v2',{pitch_input:id,deck_input:deck,model_input:model,team_input:team,exchange_input:exchange||null});if(error)throw new Error(error.message||'Unable to save pitch materials.');}
- async function setPitchStage(id,stage){const {error}=await supabase.rpc('atg_set_pitch_stage',{pitch_input:id,stage_input:stage});if(error)throw new Error(error.message||'Unable to update the stage.');}
- async function managePitchVote(id,action){const {error}=await supabase.rpc('atg_manage_pitch_vote',{pitch_input:id,action_input:action});if(error)throw new Error(error.message||'Unable to update voting.');}
- async function recordICDecision(id,decision){const {error}=await supabase.rpc('atg_record_ic_decision',{pitch_input:id,decision_input:decision});if(error)throw new Error(error.message||'Unable to save the IC decision.');}
- async function deskEditors(){const {data,error}=await supabase.rpc('atg_desk_editors');if(error)throw new Error('Unable to load desk permissions.');return data||[];}
- async function manageDeskEditor(memberId,sector,enabled){const {error}=await supabase.rpc('atg_manage_desk_editor',{member_input:memberId,sector_input:sector,enabled_input:enabled});if(error)throw new Error(error.message||'Unable to update desk permissions.');}
+ async function pitchWorkspace(){const {data,error}=await readRpc('atg_pitch_workspace');if(error)throw new Error('Unable to load pitch workflows.');for(const p of data.pitches||[]){p.team_members=await resolvePhotos(p.team_members||[]);for(const kind of ['deck','model']){const value=p[kind+'_url'];p['raw_'+kind+'_url']=value;if(value?.startsWith('storage:pitch-materials/')){const {data:file,error:fileError}=await supabase.storage.from('pitch-materials').createSignedUrl(value.slice('storage:pitch-materials/'.length),3600);p[kind+'_url']=fileError?'':file.signedUrl}}}return data;}
+ async function savePitchMaterials(id,deck,model,team,exchange=''){const {error}=await readRpc('atg_save_pitch_materials_v2',{pitch_input:id,deck_input:deck,model_input:model,team_input:team,exchange_input:exchange||null});if(error)throw new Error(error.message||'Unable to save pitch materials.');}
+ async function setPitchStage(id,stage){const {error}=await readRpc('atg_set_pitch_stage',{pitch_input:id,stage_input:stage});if(error)throw new Error(error.message||'Unable to update the stage.');}
+ async function managePitchVote(id,action){const {error}=await readRpc('atg_manage_pitch_vote',{pitch_input:id,action_input:action});if(error)throw new Error(error.message||'Unable to update voting.');}
+ async function recordICDecision(id,decision){const {error}=await readRpc('atg_record_ic_decision',{pitch_input:id,decision_input:decision});if(error)throw new Error(error.message||'Unable to save the IC decision.');}
+ async function deskEditors(){const {data,error}=await readRpc('atg_desk_editors');if(error)throw new Error('Unable to load desk permissions.');return data||[];}
+ async function manageDeskEditor(memberId,sector,enabled){const {error}=await readRpc('atg_manage_desk_editor',{member_input:memberId,sector_input:sector,enabled_input:enabled});if(error)throw new Error(error.message||'Unable to update desk permissions.');}
 
- async function attendanceSessions(semester){const {data,error}=await supabase.rpc('atg_attendance_sessions',{semester_input:semester});if(error)throw new Error(error.message||'Unable to load sessions.');return data||[];}
- async function sessionAttendance(id){const {data,error}=await supabase.rpc('atg_session_attendance',{event_input:id});if(error)throw new Error(error.message||'Unable to load the session roster.');return resolvePhotos(data||[]);}
- async function assignPitchTeam(id,members,semester){const {error}=await supabase.rpc('atg_assign_pitch_team',{pitch_input:id,members_input:members,semester_input:semester});if(error)throw new Error(error.message||'Unable to assign the team.');}
+ async function attendanceSessions(semester){const {data,error}=await readRpc('atg_attendance_sessions',{semester_input:semester});if(error)throw new Error(error.message||'Unable to load sessions.');return data||[];}
+ async function sessionAttendance(id){const {data,error}=await readRpc('atg_session_attendance',{event_input:id});if(error)throw new Error(error.message||'Unable to load the session roster.');return resolvePhotos(data||[]);}
+ async function assignPitchTeam(id,members,semester){const {error}=await readRpc('atg_assign_pitch_team',{pitch_input:id,members_input:members,semester_input:semester});if(error)throw new Error(error.message||'Unable to assign the team.');}
 
  async function opsRpc(name,args={}){
   if(!member)throw new Error('Sign in first.');
   const allowed=['atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence','atg_calendar_event_detail','atg_replace_desk_pitch','atg_pitch_member_votes','atg_finalize_attendance','atg_push_settings','atg_coffee_workspace','atg_coffee_config','atg_coffee_confirm','atg_coffee_progress','atg_coffee_notice','atg_coffee_review','atg_strike_appeal_context','atg_submit_strike_appeal','atg_appeal_workspace','atg_review_strike_appeal','atg_alumni_contact_details'];
   if(!allowed.includes(name))throw new Error('Unsupported action.');
-  const {data,error}=await supabase.rpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
+  const {data,error}=await readRpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
   if(data?.members)data.members=await resolvePhotos(data.members);
   if(data?.assignments){const photos=await resolvePhotos(data.assignments.flatMap(a=>[{photo_url:a.student_photo},{photo_url:a.host_photo}]));data.assignments.forEach((a,i)=>{a.student_photo=photos[i*2].photo_url;a.host_photo=photos[i*2+1].photo_url})}
@@ -172,8 +187,8 @@ export function createMemberClient(supabase) {
  }
  async function uploadPitchMaterial(pitchId,file,kind){if(!member)throw Error('Sign in first.');const ext=file.name.split('.').pop().toLowerCase(),allowed=kind==='deck'?['pdf','ppt','pptx']:['pdf','xls','xlsx','csv'];if(!allowed.includes(ext)||file.size>26214400)throw Error('Choose a supported file under 25 MB.');const path=pitchId+'/'+crypto.randomUUID()+'.'+ext;const {error}=await supabase.storage.from('pitch-materials').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(error)throw Error(error.message||'Unable to upload the material.');return 'storage:pitch-materials/'+path;}
   async function testPush(endpoint){const {data,error}=await supabase.functions.invoke('atg-send-code',{body:{kind:'push_dispatch_self',endpoint}});if(error)throw Error('Test notification could not send. Reopen the app and retry.');return data;}
- async function marketUpdates(){const {data,error}=await supabase.rpc('atg_market_updates');if(error)throw Error('Market updates could not load.');const rows=data||[];for(const row of rows){const {data:link,error:linkError}=await supabase.storage.from('market-updates').createSignedUrl(row.storage_path,3600);row.url=linkError?'':link.signedUrl}return rows;}
- async function publishMarketUpdate(title,week,file){if(!member?.board_member)throw Error('Board access required.');if(!file||!file.name.toLowerCase().endsWith('.pdf')||file.size>26214400)throw Error('Choose a PDF under 25 MB.');const {data:user,error:authError}=await supabase.auth.getUser();if(authError||!user?.user)throw Error('Sign in again.');const path=user.user.id+'/'+crypto.randomUUID()+'.pdf';const {error:uploadError}=await supabase.storage.from('market-updates').upload(path,file,{contentType:'application/pdf',upsert:false});if(uploadError)throw Error('The report could not upload. Please try again.');const {data,error}=await supabase.rpc('atg_publish_market_update',{title_input:title,week_input:week,path_input:path});if(error)throw Error('The report uploaded but could not publish. Please try again.');return data;}
+ async function marketUpdates(){const {data,error}=await readRpc('atg_market_updates');if(error)throw Error('Market updates could not load.');const rows=data||[];for(const row of rows){const {data:link,error:linkError}=await supabase.storage.from('market-updates').createSignedUrl(row.storage_path,3600);row.url=linkError?'':link.signedUrl}return rows;}
+ async function publishMarketUpdate(title,week,file){if(!member?.board_member)throw Error('Board access required.');if(!file||!file.name.toLowerCase().endsWith('.pdf')||file.size>26214400)throw Error('Choose a PDF under 25 MB.');const {data:user,error:authError}=await supabase.auth.getUser();if(authError||!user?.user)throw Error('Sign in again.');const path=user.user.id+'/'+crypto.randomUUID()+'.pdf';const {error:uploadError}=await supabase.storage.from('market-updates').upload(path,file,{contentType:'application/pdf',upsert:false});if(uploadError)throw Error('The report could not upload. Please try again.');const {data,error}=await readRpc('atg_publish_market_update',{title_input:title,week_input:week,path_input:path});if(error)throw Error('The report uploaded but could not publish. Please try again.');return data;}
 
   return {marketUpdates,publishMarketUpdate,testPush,uploadPitchMaterial,opsRpc,attendanceSessions,sessionAttendance,assignPitchTeam,pitchWorkspace,savePitchMaterials,setPitchStage,managePitchVote,recordICDecision,deskEditors,manageDeskEditor,attendanceWorkspace,attendanceRequests,reportAttendance,reviewAttendanceRequest,signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,pitches,createPitch,profile,updateProfile,openVotes,voteHistory,castVote,uploadPhoto,signOut};
 }
