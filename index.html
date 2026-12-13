@@ -1507,6 +1507,19 @@ alumniProfileIdentity.append($('alumni-name'),$('alumni-year'));alumniProfileHea
 const alumniLinkedInIcon=document.createElementNS('http://www.w3.org/2000/svg','svg');alumniLinkedInIcon.setAttribute('viewBox','0 0 24 24');alumniLinkedInIcon.setAttribute('aria-hidden','true');alumniLinkedInIcon.innerHTML='<path fill="currentColor" d="M20.45 2H3.55C2.69 2 2 2.68 2 3.52v16.96c0 .84.69 1.52 1.55 1.52h16.9c.86 0 1.55-.68 1.55-1.52V3.52C22 2.68 21.31 2 20.45 2zM7.93 18.75H4.98V9.2h2.95v9.55zM6.45 7.9a1.71 1.71 0 1 1 0-3.42 1.71 1.71 0 0 1 0 3.42zm12.31 10.85h-2.94V14.1c0-1.11-.02-2.53-1.55-2.53-1.55 0-1.79 1.21-1.79 2.45v4.73H9.54V9.2h2.82v1.3h.04c.39-.74 1.35-1.52 2.78-1.52 2.97 0 3.52 1.95 3.52 4.49v5.28z"/>';
 $('alumni-link').replaceChildren(alumniLinkedInIcon,attNode('span','Open LinkedIn'));
 
+// Fit only Board title text; directory columns, card sizes and portraits stay unchanged.
+fitBoardTitle=function(title,info){
+ if(!title.isConnected||!info.clientWidth)return;
+ title.style.whiteSpace='nowrap';title.style.overflowWrap='normal';title.style.maxWidth='100%';title.style.boxSizing='border-box';title.style.fontSize='14px';
+ const outer=getComputedStyle(info),inner=getComputedStyle(title),available=info.clientWidth-parseFloat(outer.paddingLeft)-parseFloat(outer.paddingRight)-parseFloat(inner.paddingLeft)-parseFloat(inner.paddingRight)-parseFloat(inner.borderLeftWidth)-parseFloat(inner.borderRightWidth);
+ const range=document.createRange();range.selectNodeContents(title);const natural=range.getBoundingClientRect().width;range.detach();
+ if(natural>available&&available>0)title.style.fontSize=Math.floor(14*available/natural*10)/10+'px';
+};
+function fitDirectoryBoardTitles(){for(const title of $('directory-grid').querySelectorAll('.board-role-pill'))fitBoardTitle(title,title.closest('.member-info'))}
+const originalDirectoryWithTitleFit=renderDirectory;renderDirectory=function(...args){originalDirectoryWithTitleFit(...args);fitDirectoryBoardTitles()};
+new ResizeObserver(fitDirectoryBoardTitles).observe($('directory-grid'));
+document.fonts.ready.then(fitDirectoryBoardTitles);
+
 </script></body></html>
 
 
