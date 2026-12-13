@@ -150,3 +150,8 @@ hook=(p/'email-hook.base.ts').read_text()
 hook=hook.replace("const payload=new Webhook", "const raw=await req.text();\n  if(JSON.parse(raw)?.kind==='attendance_tick')return await attendanceTick(req,raw);\n  const payload=new Webhook").replace('.verify(await req.text(),Object.fromEntries(req.headers))','.verify(raw,Object.fromEntries(req.headers))')
 hook+='\n'+(p/'notification-worker.ts').read_text();(p/'email-hook.ts').write_text(hook)
 print('Built protected UI, client and email hook. No duplicate or missing HTML IDs.')
+
+# Final calendar title, readable actions and compact dashboard calendar.
+s=s.replace('</style></head>',(p/'calendar-usability.css').read_text()+'\n</style></head>',1)
+s=s.replace('</script></body>',(p/'calendar-usability.js').read_text()+'\n</script></body>',1)
+(p/'index.html').write_text(s)
