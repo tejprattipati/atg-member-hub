@@ -47,4 +47,10 @@ begin
  update atg_private.pitches set semester=semester_input,team=(select string_agg(m.full_name,', ' order by m.full_name) from atg_private.pitch_team_members t join atg_private.members m on m.id=t.member_id where t.pitch_id=pitch_input) where id=pitch_input;
  insert into atg_private.audit_log(actor_id,action,subject_id,details) values(actor,'pitch.team.assigned',pitch_input,jsonb_build_object('previous',previous,'members',members_input,'semester',semester_input));
 end $$;
+
+do $$declare def text;begin
+select pg_get_functiondef('public.atg_desk_save_pitch(uuid,text,jsonb)'::regprocedure)into def;
+if position('Choose a sector team before selecting a stock' in def)=0 then
+ def:=replace(def,'if result is null then', $patch$if result is null and nullif(details_input->>'team_key','') is null and exists(select 1 from atg_private.pitches p where p.team_key is not null and atg_private.desk_key(p.sector)=sector_value)then raise exception 'Choose a sector team before selecting a stock';end if;
+if result is null then$patch$);execute def;end if;end $$;
 commit;

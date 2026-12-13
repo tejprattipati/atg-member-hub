@@ -109,3 +109,18 @@ Coffee Chats separates My Chats from Board-only Manage Program. Program setup is
 Apply `calendar-link-reminder.sql` after earlier scheduler/calendar-link migrations. It consolidates persisted tokens and linked confirmation and adds recipient-owned reminder dismissal. Repeated create requests keep the existing token; rotation remains explicit. The suggestion is suppressed for active links, confirmed links, permanent dismissal and role previews. Dismissal is stored privately per member, not just in browser memory. The connected state was confirmed for the President at the user's request. Rolled-back checks passed for reminder persistence, linked-state persistence, stable tokens and rejection of unauthenticated preference writes.
 
 Feed metadata includes NAME, X-WR-CALNAME, description and a human-readable download filename. New generated URLs end in ATG-Member-Calendar.ics. Google may preserve an existing subscriber's custom or original label; the portal cannot rename an existing calendar inside another person's Google account.
+
+
+## Home Screen App and Push Notifications — December 13, 2026
+
+The portal now serves a standalone manifest, ATG Home Screen icons, an offline fallback and a service worker. Profile contains install instructions and device-specific notification controls. Coffee chats, voting deadlines and meeting changes all default on after permission is granted. Notifications require a Home Screen installation on iPhone. Private pages and API responses are never cached. Sign-out disables and unsubscribes the current device.
+
+Private push subscriptions, preferences, delivery claims and VAPID keys live in the private database schema. The public RPC accepts only the signed-in member’s device. The existing ten-minute ATG Helper Bot clock calls the same deployed edge sender, which now also claims and sends Web Push deliveries. Future assignments remain delayed until their outbox availability time; opted-out categories, cancelled notices, stale ballots, already-voted members and expired subscriptions are handled by the push queue. No private keys or roster exports belong in GitHub.
+
+Validation: live rollback database tests covered defaults, endpoint restrictions, ownership, timing, stale ballots, leases, acknowledgements and expired devices. Node verification independently decrypted the encrypted push payload and checked service-worker deep links and cross-origin rejection. Live Profile controls were verified; the final browser permission and actual iPhone delivery still require an unlocked device and the user’s permission tap.
+
+## Fall 2026 Pitch Team Import
+
+Imported only Tej’s Global Equities/Vista team and Eddie’s and Chris’s separate TMT teams. Freshworks’ deck explicitly identifies Eddie’s team. IREN is the other TMT stock in the Fall 2026 folder, mapped to Team 2 in the placement sheet; that association is inferred rather than named in the IREN cover. Team members use the placement sheet, with Vista’s newer deck cover and analyst assignments taking precedence for its expanded roster. The original Vista member ballot and decisions are preserved. No unverified club margins or IC approvals were added.
+
+Private source URLs and the import backup remain in the private database/import script. The public migration adds team keys so parallel teams share a desk without overwriting one another. Replacements inherit the team key and roster. Live rollback tests covered duplicate-stock prevention, replacement inheritance, independent roster editing and unchanged member votes.
