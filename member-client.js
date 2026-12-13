@@ -9,6 +9,7 @@ export function createMemberClient(supabase) {
       const err=new Error('This account does not have access to the member hub.'); err.code='NOT_MEMBER'; throw err;
     }
     member = result.data[0];
+    restorePhotoLinks();
     return member;
   }
   async function signInWithGoogle(redirectTo) {
@@ -80,7 +81,25 @@ export function createMemberClient(supabase) {
     const {error}=await supabase.rpc('atg_review_excuse',{request_id_input:id,decision_input:decision,note_input:note});
     if(error) throw new Error('Unable to review the request.');
   }
-  async function resolvePhotos(rows){const prefix='storage:member-headshots/';const targets=rows.filter(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix));if(!targets.length)return rows;const paths=[...new Set(targets.map(r=>r.photo_url.slice(prefix.length)))];const {data,error}=await supabase.storage.from('member-headshots').createSignedUrls(paths,3600);const signed=new Map((data||[]).filter(x=>x.signedUrl&&!x.error).map(x=>[x.path,x.signedUrl]));return rows.map(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix)?{...r,photo_url:error?null:(signed.get(r.photo_url.slice(prefix.length))||null)}:r);}
+  // Reuse authorized image links for their existing one-hour lifetime. Fresh signatures
+  // on every poll otherwise defeat the browser's image cache.
+  const photoLinks=new Map();let photoQueue=Promise.resolve();
+  const photoCacheKey=()=>member?.id?'atg-photo-links-v1:'+member.id:null;
+  function clearPhotoLinks(){const key=photoCacheKey();if(key)try{sessionStorage.removeItem(key)}catch(_){}photoLinks.clear();}
+  function restorePhotoLinks(){photoLinks.clear();const key=photoCacheKey();if(!key)return;try{const entries=JSON.parse(sessionStorage.getItem(key)||'[]');for(const [path,item] of entries){if(typeof path==='string'&&typeof item?.url==='string'&&item.expires>Date.now()+60000)photoLinks.set(path,item)}}catch(_){} }
+  function savePhotoLinks(){const key=photoCacheKey();if(!key)return;for(const [path,item] of photoLinks)if(item.expires<=Date.now()+60000)photoLinks.delete(path);try{sessionStorage.setItem(key,JSON.stringify([...photoLinks].slice(-250)))}catch(_){} }
+  async function resolvePhotos(rows){
+    const prefix='storage:member-headshots/',paths=[...new Set(rows.filter(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix)).map(r=>r.photo_url.slice(prefix.length)))];
+    if(!paths.length)return rows;
+    const owner=member?.id;
+    const resolve=async()=>{
+      if(!owner||member?.id!==owner)return;
+      const missing=paths.filter(path=>!photoLinks.has(path)||photoLinks.get(path).expires<=Date.now()+60000);
+      if(missing.length){const {data,error}=await supabase.storage.from('member-headshots').createSignedUrls(missing,3600);if(!error&&member?.id===owner){for(const item of data||[])if(item.signedUrl&&!item.error)photoLinks.set(item.path,{url:item.signedUrl,expires:Date.now()+3600000});savePhotoLinks()}}
+    };
+    const pending=photoQueue.then(resolve,resolve);photoQueue=pending.catch(()=>{});await pending;
+    return rows.map(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix)?{...r,photo_url:member?.id===owner?(photoLinks.get(r.photo_url.slice(prefix.length))?.url||null):null}:r);
+  }
   async function directory(){
     if(!member) throw new Error('Sign in first.');
     const {data,error}=await supabase.rpc('atg_directory_profiles');
@@ -122,7 +141,7 @@ export function createMemberClient(supabase) {
   async function voteHistory(){if(!member)throw new Error('Sign in first.');const {data,error}=await supabase.rpc('atg_vote_history');if(error)throw new Error('Unable to load your vote history.');return data||[];}
   async function castVote(pollId,choice){if(!member)throw new Error('Sign in first.');if(!['yes','no','abstain'].includes(choice))throw new Error('Choose an option.');const {error}=await supabase.rpc('atg_cast_vote',{poll_input:pollId,choice_input:choice});if(error)throw new Error('Unable to save your vote. The ballot may have closed.');}
   async function uploadPhoto(blob){if(!member)throw new Error('Sign in first.');if(!blob||blob.size>5242880||blob.type!=='image/jpeg')throw new Error('Choose a JPEG or PNG under 5 MB.');const {data:userData,error:userError}=await supabase.auth.getUser();if(userError||!userData?.user)throw new Error('Sign in again to update your photo.');const path='self/'+userData.user.id+'/'+crypto.randomUUID()+'.jpg';const {error:uploadError}=await supabase.storage.from('member-headshots').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(uploadError)throw new Error('Unable to upload your photo. Please try again.');const {error}=await supabase.rpc('atg_set_my_photo',{path_input:path});if(error)throw new Error('Your photo uploaded but could not be attached. Please try again.');return profile();}
-  async function signOut(){member=null;await supabase.auth.signOut();}
+  async function signOut(){clearPhotoLinks();member=null;await supabase.auth.signOut();}
 
   async function attendanceWorkspace(semester,memberId=null){const {data,error}=await supabase.rpc('atg_attendance_workspace',{semester_input:semester,member_input:memberId||null});if(error)throw new Error('Unable to load attendance. Please try again.');return data;}
   async function attendanceRequests(board=false,semester=null){const {data,error}=await supabase.rpc('atg_attendance_requests',{board_view:board,semester_input:semester});if(error)throw new Error('Unable to load attendance requests.');return data||[];}
