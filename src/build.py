@@ -135,6 +135,7 @@ s=s.replace('</style></head>',(p/'portal-geometry.css').read_text()+'\n</style><
 s=s.replace('</script></body>',(p/'portal-geometry.js').read_text()+'\n</script></body>',1)
 s=s.replace('</style></head>',(p/'dashboard-roles.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'dashboard-roles.js').read_text()+'\n</script></body>',1)
+s=s.replace('</script></body>',(p/'pitch-scheduling.js').read_text()+'\n</script></body>',1)
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
