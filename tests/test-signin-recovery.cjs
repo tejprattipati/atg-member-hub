@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 (async()=>{
- const code=fs.readFileSync(__dirname+'/member-client.js.base','utf8').replace('export function','function');
+ const code=fs.readFileSync(fs.existsSync(__dirname+'/member-client.js.base')?__dirname+'/member-client.js.base':__dirname+'/../member-client.js','utf8').replace('export function','function');
  const ctx={};vm.createContext(ctx);vm.runInContext(code,ctx);
  let result={error:null},calls=0;
  const client=ctx.createMemberClient({auth:{signInWithOtp:async()=>{calls++;return result}}});
@@ -8,7 +8,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
  for(const error of [{status:429},{code:'over_email_send_rate_limit'},{code:'over_request_rate_limit'}]){result={error};await assert.rejects(client.requestCode('tprattip'),e=>e.code==='AUTH_RATE_LIMIT'&&e.message.includes('already received a code'));}
  result={error:{status:500}};await assert.rejects(client.requestCode('tprattip'),/Unable to send a code/);
  const before=calls;await assert.rejects(client.requestCode('bad@domain'),/uniqname/);assert.equal(calls,before);
- const html=fs.readFileSync(__dirname+'/index.html.base','utf8');
+ const html=fs.readFileSync(fs.existsSync(__dirname+'/index.html.base')?__dirname+'/index.html.base':__dirname+'/../src/index.html.base','utf8');
  const block=html.slice(html.indexOf('let googleRedirectPending=false;'),html.indexOf("$('google-signin').onclick="));
  const handler=html.match(/\$\('google-signin'\)\.onclick=async\(\)=>\{.*\};/)[0];
  const elements={login:{classList:{contains:()=>false}},'google-signin':{disabled:false},'atg-overlay-copy':{textContent:''}};

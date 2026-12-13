@@ -90,3 +90,11 @@ function testHelperBotSender() {
   const id=sendHelperMail_({to:ATG_OWNER,subject:'[TEST] ATG Helper Bot website sender',body:'ATG Helper Bot is ready to send website notifications from atghelperbot@umich.edu. No member records were changed.',htmlBody:'<p><strong>ATG Helper Bot</strong> is ready to send website notifications from atghelperbot@umich.edu.</p><p>No member records were changed.</p>'});
   console.log('ATG Helper Bot sender test accepted by Gmail: '+id);
 }
+
+function previewAllNotificationEmails() {
+  const secret=PropertiesService.getScriptProperties().getProperty('ATG_MAIL_BRIDGE_SECRET');
+  for(let batch=0;batch<3;batch++){
+    const r=UrlFetchApp.fetch('https://ybgpdsxltzfcgiwvshjj.supabase.co/functions/v1/atg-send-code',{method:'post',contentType:'application/json',payload:JSON.stringify({kind:'attendance_tick',secret,preview_batch:batch}),muteHttpExceptions:true});
+    const result=JSON.parse(r.getContentText());if(!result.ok)throw new Error('Preview batch failed: '+batch);console.log(JSON.stringify(result));
+  }
+}

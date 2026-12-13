@@ -50,6 +50,33 @@ function attendanceMail(row:any){
  const html='<!doctype html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:28px 12px;background:#edf1f4;color:#0b1d33;-webkit-text-size-adjust:100%;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden"><tr><td style="padding:26px 34px;border-bottom:4px solid #0b1d33"><table role="presentation"><tr><td style="padding-right:20px"><img src="https://atgumich.com/assets/images/atg-logo.png" width="92" alt="ATG" style="display:block;width:92px;height:auto"></td><td style="padding-left:20px;border-left:1px solid #c4ced8;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.6;font-weight:600;letter-spacing:2px;color:#193b59;">MEMBER<br>HUB</td></tr></table></td></tr><tr><td style="padding:38px 34px"><p style="margin:0 0 14px;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.5;font-weight:600;letter-spacing:1.5px;color:#65778a;text-transform:uppercase;">'+esc(p.semester||'APEX TRADING GROUP')+'</p><h1 style="font-family:Georgia,Times,serif;font-size:34px;font-weight:400;line-height:1.18;letter-spacing:-0.5px;color:#102b45;margin:0 0 26px;">'+title+'</h1><p style="'+bodyFont+'margin:0 0 14px;font-weight:600;color:#183655;">Hi '+esc(row.recipient_name?.split(' ')[0]||'there')+',</p><p style="'+bodyFont+'margin:0;">'+copy+'</p>'+note+button+appeal+'</td></tr><tr><td style="padding:20px 34px;background:#0b1d33;color:#d4dde6;font-family:Helvetica,Arial,sans-serif;font-size:10px;line-height:1.6;font-weight:500;letter-spacing:1px;">APEX TRADING GROUP · UNIVERSITY OF MICHIGAN</td></tr></table></td></tr></table></body></html>';
  return {id:row.id,email:row.email,subject:String(subject).replace(/[\r\n]/g,' ').slice(0,180),html,text:copy.replace(/<[^>]*>/g,'')+(p.note?'\n\n'+p.note:'')+'\n\n'+url+(appealUrl?'\nAppeal strike: '+appealUrl:'')};
 }
+// Fixed-recipient previews use the production renderer and sender without changing member records.
+function notificationPreviews(){
+ const cases:any[]=[];const add=(label:string,category:string,payload:any={})=>cases.push({label,category,payload:{semester:'Winter 2027',...payload}});
+ add('Sender connection','test');
+ add('One day left for a member who has not voted','vote_reminder',{title:'Example Stock Pitch',ticker:'EXM',closes_at:'2027-02-04T23:30:00-05:00'});
+ add('Coffee chat — freshman assignment','coffee_assignment',{partner_name:'Example Upperclassman',week_of:'2027-01-18',due_at:'2027-01-24T23:59:00-05:00'});
+ add('Coffee chat — host assignment','coffee_assignment',{partner_name:'Example Freshman',week_of:'2027-01-18',due_at:'2027-01-24T23:59:00-05:00'});
+ for(const decision of ['approved','denied'])add('Coffee-chat notice '+decision,'coffee_notice_review',{decision,week_of:'2027-01-18',note:'Example Board response to a scheduling conflict.'});
+ for(const scope of ['one','following','all'])for(const cancelled of [false,true])add('Calendar — '+(cancelled?'cancelled':'date/location changed')+' — '+scope,'calendar_change',{title:'Example Education Session',scope,cancelled,old_start:'2027-01-21T18:30:00-05:00',starts_at:'2027-01-22T19:00:00-05:00',old_location:'B3560',location:'Example updated room'});
+ add('Absence request denied','excuse_denied',{event_title:'Example General Meeting',note:'Example Board explanation. No real absence request was reviewed.'});
+ add('Excused allowance used — freshman or sophomore','attendance_warning',{allowance:'excused',policy:{excused_limit:2}});
+ add('Unexcused allowance used — freshman','attendance_warning',{allowance:'unexcused',policy:{unexcused_limit:2}});
+ add('Unexcused allowance used — sophomore','attendance_warning',{allowance:'unexcused',policy:{unexcused_limit:3}});
+ for(const count of [1,2,3])add('Membership strike '+count,'membership_strike',{count,appeal_token:'a'.repeat(64),note:'Example strike notification for design review only.'});
+ for(const count of [1,2])add('Sector-head strike '+count,'sector_head_strike',{count,appeal_token:'a'.repeat(64),note:'Example sector-head strike notification for design review only.'});
+ for(const category of ['membership','sector_head'])add('Board review — '+category,category+'_review',{category,count:category==='membership'?3:2,member_name:'Example Member'});
+ for(const category of ['membership','sector_head'])for(const decision of ['removed','retained'])add('Board decision — '+category+' '+decision,'discipline_decision',{category,decision});
+ return cases.map((c,i)=>{
+  const mail=attendanceMail({id:'20261212-0000-4000-8000-'+String(i+1).padStart(12,'0'),email:'tprattip@umich.edu',recipient_name:'Tej Prattipati',category:c.category,payload:c.payload});
+  const banner='EXAMPLE ONLY — '+c.label+'. No record, vote, strike, or membership status has changed.';
+  mail.subject='[ATG PREVIEW '+String(i+1).padStart(2,'0')+'/'+cases.length+'] '+c.label;
+  mail.html=mail.html.replace('<h1 style=', '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;padding:14px 16px;background:#fff8df;border:1px solid #e8d99a;border-radius:8px;color:#715b1b;margin:0 0 24px;">'+esc(banner)+'</p><h1 style=');
+  mail.html=mail.html.replaceAll('https://members.atgumich.com/index.html#strike-appeal/'+'a'.repeat(64),'https://members.atgumich.com/index.html#attendance-section').replace('>Appeal strike</a>','>Appeal strike (preview only; opens attendance)</a>');
+  mail.text=banner+'\n\n'+mail.text.replaceAll('https://members.atgumich.com/index.html#strike-appeal/'+'a'.repeat(64),'https://members.atgumich.com/index.html#attendance-section');return mail;
+ });
+}
+
 async function attendanceTick(req:Request,raw:string){
  const body=JSON.parse(raw),secret=Deno.env.get('ATG_MAIL_BRIDGE_SECRET')||'';
  if(!secret||typeof body.secret!=='string')return Response.json({ok:false},{status:403});
@@ -60,6 +87,14 @@ async function attendanceTick(req:Request,raw:string){
  if(!base||!service||!bridge)throw new Error('Notification sender is not configured');
  const rpc=async(name:string,args:any={})=>{const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(args)});if(!r.ok)throw new Error('Notification database request failed');const t=await r.text();return t?JSON.parse(t):null;};
  if(body.health)return Response.json({ok:true,sender:'ATG Bot'});
+ if(body.preview_batch!==undefined){
+  if(!Number.isInteger(body.preview_batch)||body.preview_batch<0||body.preview_batch>2)return Response.json({ok:false},{status:400});
+  const notifications=notificationPreviews().slice(body.preview_batch*10,(body.preview_batch+1)*10);
+  const url=new URL(bridge);if(url.protocol!=='https:'||url.hostname!=='script.google.com')throw new Error('Invalid mail bridge');
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,kind:'attendance_notifications',notifications})});
+  const result=await r.json();return Response.json({ok:r.ok&&result.ok,preview:true,total:notificationPreviews().length,batch:body.preview_batch,sent:result.sent?.length||0,quota:!!result.quota});
+ }
+
  if(body.test)await rpc('atg_notification_test');
  const rows=await rpc('atg_notification_batch',{limit_input:10});if(!rows.length)return Response.json({ok:true,sent:0,queued:0});
  let result:any;try{const url=new URL(bridge);if(url.protocol!=='https:'||url.hostname!=='script.google.com')throw new Error('Invalid mail bridge');const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,kind:'attendance_notifications',notifications:rows.map(attendanceMail)})});result=await r.json();if(!r.ok||!result?.ok)throw new Error('ATG Bot delivery failed');}catch(_){for(const row of rows)await rpc('atg_notification_ack',{id_input:row.id,token_input:row.claim_token,sent_input:false,error_input:'ATG Bot delivery unavailable'});throw new Error('ATG Bot delivery unavailable');}
