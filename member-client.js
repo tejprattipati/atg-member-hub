@@ -29,7 +29,12 @@ export function createMemberClient(supabase) {
     const email = `${clean}@umich.edu`;
     // The server-side before-user-created hook must be active before enabling signups.
     const {error} = await supabase.auth.signInWithOtp({email, options:{shouldCreateUser:true}});
-    if (error) throw new Error('Unable to send a code. Please try again or contact the board.');
+    if (error) {
+      if (error.status===429 || ['over_email_send_rate_limit','over_request_rate_limit'].includes(error.code)) {
+        const limit=new Error('The sign-in email limit was reached. If you already received a code, enter it below. Otherwise use Google sign-in or try again later.');limit.code='AUTH_RATE_LIMIT';throw limit;
+      }
+      throw new Error('Unable to send a code. Please try again or contact the board.');
+    }
     return email;
   }
   async function verifyCode(email,code) {

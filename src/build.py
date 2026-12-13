@@ -51,7 +51,7 @@ s=s.replace('<label for="pitch-material-deck">','<label for="pitch-material-exch
 s=s.replace("sector:$('pitch-sector').value,date:","sector:$('pitch-sector').value,exchange:$('pitch-exchange').value.trim().toUpperCase(),date:")
 s=s.replace("$('pitch-material-model').value=pitch.model_url||'';", "$('pitch-material-model').value=pitch.model_url||'';$('pitch-material-exchange').value=pitch.exchange||'';")
 s=s.replace("editingPitch.team||'');pitchSaving", "editingPitch.team||'',$('pitch-material-exchange').value.trim().toUpperCase());pitchSaving")
-s=s.replace("$('google-signin').onclick=async()=>{busy", "$('google-signin').onclick=async()=>{if(/^#(?:pitch\\/[a-zA-Z0-9-]+|calendar|education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting)$/.test(location.hash))sessionStorage.setItem('atg-return-route',location.hash);busy")
+s=s.replace("$('google-signin').onclick=async()=>{if(googleRedirectPending)return;", "$('google-signin').onclick=async()=>{if(/^#(?:pitch\\/[a-zA-Z0-9-]+|calendar|education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting)$/.test(location.hash))sessionStorage.setItem('atg-return-route',location.hash);busy")
 s=s.replace("async function enterHub(member){", "async function enterHub(member){const route=sessionStorage.getItem('atg-return-route');sessionStorage.removeItem('atg-return-route');if(route&&/^#(?:pitch\\/[a-zA-Z0-9-]+|calendar|education|board|attendance-section|pitches-section|dashboard|current-members|alumni-section|profile|voting)$/.test(route))history.replaceState(null,'',location.pathname+location.search+route);")
 s=s.replace('</style></head>',(p/'calendar-pitch.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'pitch-detail-card.js').read_text()+'\n'+(p/'pitch-ui.js').read_text()+'\n'+(p/'calendar-ui.js').read_text()+'\n'+(p/'calendar-create.js').read_text()+'\n'+(p/'calendar-groups-ui.js').read_text()+'\n</script></body>',1)
@@ -104,7 +104,7 @@ s=s.replace('</style></head>',(p/'calendar-layout-fixes.css').read_text()+'\n'+(
 s=s.replace('</script></body>',(p/'calendar-event-links.js').read_text()+'\n'+(p/'rates-adaptive.js').read_text()+'\n</script></body>',1)
 s=s.replace('</style></head>',(p/'board-member-ballots.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'board-member-ballots.js').read_text()+'\n</script></body>',1)
-s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=coffee-chats1')
+s=s.replace('./member-client.js?v=session-rosters2','./member-client.js?v=signin-recovery1')
 # Coffee chats and unlisted, member-bound strike appeals.
 s=s.replace('<a href="#attendance-section">Attendance</a>', '<a href="#attendance-section">Attendance</a><a href="#coffee-chats">Coffee Chats</a>',1)
 coffee_html=(p/'coffee-chats.html').read_text()
