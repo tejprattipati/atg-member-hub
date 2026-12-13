@@ -18,7 +18,7 @@ A quiz has an opening/closing window, time limit, questions, points and answer k
 
 ## ATG Bot delivery
 
-The existing ATG Bot Google Apps Script deployment sends branded notices from atg.umich.bot@gmail.com. The ten-minute trigger invokes the existing signed-in-code Edge Function's secret-protected attendance branch. Supabase service credentials remain in the server environment; the static site never receives them. The existing sign-in webhook signature validation is preserved.
+The ATG Helper Bot Google Apps Script deployment authenticates as tprattip@umich.edu and sends branded notices exclusively from the verified alias atghelperbot@umich.edu. Both From and Reply-To are fixed to that alias. It uses Gmail send-only access, does not read the inbox, and does not change Gmail settings or defaults. The ten-minute trigger invokes the existing signed-in-code Edge Function's secret-protected attendance branch. Supabase service credentials remain in the server environment; the static site never receives them. The existing sign-in webhook signature validation is preserved.
 
 The queue supports allowance warnings, strikes, pending Board threshold alerts, decisions, and denied excuses. Claims are leased, failed delivery retries with backoff, and per-message receipts suppress duplicates. Corrected or superseded notices are revalidated before delivery. A denied request's note and meeting details are included. Mail quota defers sending rather than silently dropping messages. The test helper emails only the President with a clearly marked test message. Board → Email delivery displays the latest 200 notices for the selected semester, with sent, queued, sending, deferred, failed and cancelled states. Board can request a retry of an unsent notice with a recorded reason. Sent or cancelled notices and active delivery claims cannot be retried. The retry preserves the message ID and sender receipt, preventing duplicate sends.
 
@@ -85,3 +85,13 @@ Apply `coffee-chats.sql` and `directory-followup.sql` after the existing portal 
 - The database clock runs each minute. ATG Bot delivery uses the existing ten-minute sender cadence, so queued assignments may arrive several minutes after 10:30.
 
 `test-coffee-chats.sql` covers quotas, host limits, duplicate prevention, private intake visibility, confirmations, third-miss strikes, recipient-bound appeals and roll-call filling in a rolled-back transaction. `test-mailer.cjs` additionally verifies the coffee-chat link and appeal button without sending mail.
+
+## Sender migration — December 12, 2026
+
+The existing sign-in and notification templates are preserved. Supabase's protected mail bridge URL points to ATG Helper Bot. The existing Interest Form endpoint retains its response-sheet handling and original HTML confirmation; its server-side relay now delivers the confirmation through the same protected bot bridge. Bridge secrets remain in Script Properties and Supabase secrets, outside the repository and static site.
+
+The new bot owns the ten-minute notification-delivery trigger. The legacy bot polling function is a reversible no-op. Database coffee-chat and pitch-voting clocks remain active every minute. The Gmail primary address remains the default; the website explicitly chooses the bot alias for each message.
+
+Verified live: direct alias delivery, protected notification queue delivery, member sign-in email request, public interest-form submission and unchanged confirmation template. All arrived in the President's inbox from ATG Helper Bot. The labelled signup test row was removed and the test deduplication cache cleared. Coffee-chat quotas, host capacity, participant confirmations, third-miss strikes, member-bound appeals, Board corrections and attendance finalization passed in a rolled-back database transaction. Sender unit checks cover secret validation, owner restrictions, fixed From/Reply-To, retry deduplication, quota handling, HTML escaping, interest relay validation and preserved sign-in formatting.
+
+Email presentation was refined without changing the surrounding branded frame: explicit email-safe font declarations, clearer response-table hierarchy, UTF-8 metadata, compact mobile code digits, and a table-based navy/white primary action button. The updated notification and interest samples were checked inside Gmail, including the rendered button colors, font size and padding. A fresh sign-in message confirmed the deployed code template and alias headers. Gmail's primary/default sending address remains tprattip@umich.edu; no default was changed.

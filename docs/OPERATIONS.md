@@ -18,7 +18,7 @@ A quiz has an opening/closing window, time limit, questions, points and answer k
 
 ## ATG Bot delivery
 
-The existing ATG Bot Google Apps Script deployment sends branded notices from atg.umich.bot@gmail.com. The ten-minute trigger invokes the existing signed-in-code Edge Function's secret-protected attendance branch. Supabase service credentials remain in the server environment; the static site never receives them. The existing sign-in webhook signature validation is preserved.
+The ATG Helper Bot Google Apps Script deployment authenticates as tprattip@umich.edu and sends branded notices exclusively from the verified alias atghelperbot@umich.edu. Both From and Reply-To are fixed to that alias. It uses Gmail send-only access, does not read the inbox, and does not change Gmail settings or defaults. The ten-minute trigger invokes the existing signed-in-code Edge Function's secret-protected attendance branch. Supabase service credentials remain in the server environment; the static site never receives them. The existing sign-in webhook signature validation is preserved.
 
 The queue supports allowance warnings, strikes, pending Board threshold alerts, decisions, and denied excuses. Claims are leased, failed delivery retries with backoff, and per-message receipts suppress duplicates. Corrected or superseded notices are revalidated before delivery. A denied request's note and meeting details are included. Mail quota defers sending rather than silently dropping messages. The test helper emails only the President with a clearly marked test message. Board → Email delivery displays the latest 200 notices for the selected semester, with sent, queued, sending, deferred, failed and cancelled states. Board can request a retry of an unsent notice with a recorded reason. Sent or cancelled notices and active delivery claims cannot be retried. The retry preserves the message ID and sender receipt, preventing duplicate sends.
 
@@ -55,3 +55,43 @@ Participant lists are computed from the group. General/pitch meetings include al
 Group-specific creation and management live in the protected calendar API, not client-only dropdown checks. Internal desk meetings linked to a pitch do not advance its presentation stage. `tests/calendar-groups.sql` verifies group ownership, blocked cross-group creation/editing, private IC participants, Board-wide management and all-current-member participant coverage using rolled-back fixtures.
 
 `tests/education-access.sql` verifies the four managers, Ava/Amelia full-access permissions, denial for an untagged Board member, and private student results using rollback-only fixtures. Full-access tags are private and do not change public directory titles.
+
+## Calendar, sectors, IC and member editing
+
+Apply migrations in this order after the original scheduler: `group-rosters.sql`, `custom-meetings.sql`, `sector-desks.sql`, `ic-voting.sql`, `member-information.sql`.
+
+- Group rosters are restricted to President, VP Internal and VP Operations. Recruitment was intentionally omitted.
+- All Board members can maintain member information and positions. The President and an editor's own position are protected. Role changes are audited; membership removal is reversible.
+- Sector rosters apply to active stocks and new pitches. Completed attendance records and approved historical stocks are preserved.
+- Board and the appropriate sector heads manage desk stocks, ticker/exchange, private deck/model uploads, links and workflow stage. Uploads use a private Storage bucket; public pages never receive file keys or membership data.
+- Member voting remains separate from the committee's discussed decision. Every closed member poll reaches IC, regardless of its tally. Any IC member can record the decision. IC approval takes precedence; Board then records the fund addition in portal tracking.
+- ATG Bot queues a non-voter reminder at 10:30 AM Eastern the day before the seven-day poll closes. IC members are included as regular member voters. A completed ballot, closed poll or disabled member cancels a queued reminder.
+- Role Selector is an in-memory, read-only view preview. It is limited by the user's actual VP/President role, never changes account permissions and resets on a new page instance.
+
+Validation: `test-custom-meetings.sql`, `test-sector-desks.sql`, and `test-ic-member-information.sql` run inside a transaction that is rolled back. `test-mailer.cjs` checks sender behavior without sending real mail.
+
+The final Calendar view uses compact event-type tiles and a secondary selector for Education tracks, leadership groups and sectors. Month cells scroll through all events, event clicks open details with a prominent Edit control, and Month/Week/Day/Overview choice is saved privately per member through `calendar-view-preference.sql`.
+
+
+## Coffee chats, appeals and completed roll calls
+
+Apply `coffee-chats.sql` and `directory-followup.sql` after the existing portal migrations. Private tables use RLS, and every exposed RPC checks the signed-in member and role. Source contact imports are intentionally excluded from this repository.
+
+- Coffee assignments release on Mondays at 10:30 AM Eastern during the configured term. Fall intake receives one weekly assignment; Winter intake receives two distinct hosts. Intake is private to Board. Board can edit term dates, enrollment and verified host details in Coffee Chats.
+- Non-Board hosts receive at most one assignment per week. Board can receive additional chats. Pairing minimizes prior repeats. Both participants must confirm for a chat to count as complete.
+- A student's third and each subsequent missed chat without timely notice creates a membership strike. Pending timely notices hold disciplinary action for Board review. A student's own confirmation prevents a missing host confirmation from automatically penalizing them.
+- Every strike notification includes an expiring, recipient-bound appeal link. Appeals appear in Board Requests. Approving one voids the applicable recorded strike or waives an attendance-policy strike without falsifying attendance.
+- Finish attendance fills unmarked required attendees as excused when their request is approved, pending while under review, and unexcused otherwise. Existing Present records are preserved. Review decisions reconcile finalized records.
+- The database clock runs each minute. ATG Bot delivery uses the existing ten-minute sender cadence, so queued assignments may arrive several minutes after 10:30.
+
+`test-coffee-chats.sql` covers quotas, host limits, duplicate prevention, private intake visibility, confirmations, third-miss strikes, recipient-bound appeals and roll-call filling in a rolled-back transaction. `test-mailer.cjs` additionally verifies the coffee-chat link and appeal button without sending mail.
+
+## Sender migration — December 12, 2026
+
+The existing sign-in and notification templates are preserved. Supabase's protected mail bridge URL points to ATG Helper Bot. The existing Interest Form endpoint retains its response-sheet handling and original HTML confirmation; its server-side relay now delivers the confirmation through the same protected bot bridge. Bridge secrets remain in Script Properties and Supabase secrets, outside the repository and static site.
+
+The new bot owns the ten-minute notification-delivery trigger. The legacy bot polling function is a reversible no-op. Database coffee-chat and pitch-voting clocks remain active every minute. The Gmail primary address remains the default; the website explicitly chooses the bot alias for each message.
+
+Verified live: direct alias delivery, protected notification queue delivery, member sign-in email request, public interest-form submission and unchanged confirmation template. All arrived in the President's inbox from ATG Helper Bot. The labelled signup test row was removed and the test deduplication cache cleared. Coffee-chat quotas, host capacity, participant confirmations, third-miss strikes, member-bound appeals, Board corrections and attendance finalization passed in a rolled-back database transaction. Sender unit checks cover secret validation, owner restrictions, fixed From/Reply-To, retry deduplication, quota handling, HTML escaping, interest relay validation and preserved sign-in formatting.
+
+Email presentation was refined without changing the surrounding branded frame: explicit email-safe font declarations, clearer response-table hierarchy, UTF-8 metadata, compact mobile code digits, and a table-based navy/white primary action button. The updated notification and interest samples were checked inside Gmail, including the rendered button colors, font size and padding. A fresh sign-in message confirmed the deployed code template and alias headers. Gmail's primary/default sending address remains tprattip@umich.edu; no default was changed.
