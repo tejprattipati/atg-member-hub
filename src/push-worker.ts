@@ -25,6 +25,6 @@ async function atgPushSelf(req:Request,body:any){
  const verify=await fetch(base+'/auth/v1/user',{headers:{apikey:service,Authorization:bearer}});if(!verify.ok)return Response.json({ok:false,error:'Sign in again to test notifications'},{status:401,headers:atgPushCors});await verify.body?.cancel();
  const r=await fetch(base+'/rest/v1/rpc/atg_push_settings',{method:'POST',headers:{apikey:service,Authorization:bearer,'Content-Type':'application/json'},body:JSON.stringify({action_input:'test',subscription_input:{endpoint:body.endpoint},preferences_input:null})});
  if(!r.ok)return Response.json({ok:false,error:'Enable notifications on this device first, or wait one minute before another test'},{status:400,headers:atgPushCors});const own=await r.json();
- const rpc=async(name:string,args:any={})=>{const res=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(args)});if(!res.ok)throw new Error('Push delivery request failed');return res.json()};
+ const rpc=async(name:string,args:any={})=>{const res=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(args)});if(!res.ok)throw new Error('Push delivery request failed');const text=await res.text();return text?JSON.parse(text):null};
  const result=await deliverAtgPush(rpc,own.member_id);return Response.json({ok:result.sent>0,...result},{headers:atgPushCors});
 }

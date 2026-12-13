@@ -126,3 +126,5 @@ Imported only Tej’s Global Equities/Vista team and Eddie’s and Chris’s sep
 Private source URLs and the import backup remain in the private database/import script. The public migration adds team keys so parallel teams share a desk without overwriting one another. Replacements inherit the team key and roster. Live rollback tests covered duplicate-stock prevention, replacement inheritance, independent roster editing and unchanged member votes.
 
 Final live checks: saved Eddie’s existing four-person roster and Freshworks’ existing stock/material fields from the actual portal. Chris’s five-person IREN roster remained unchanged. Additional rollback tests verified valid vote and coffee-chat notifications, already-voted suppression and cancelled-chat suppression.
+
+December 13 follow-up: live Profile test notifications were accepted by the push service. Fixed the self-test sender’s handling of empty acknowledgement RPC responses, which had falsely returned 503 after successful delivery. Retested through Profile: “Test sent. Check your device’s notifications.” All three categories were enabled on the device. Physical iPhone delivery remains unverified.
