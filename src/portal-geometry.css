@@ -1,0 +1,61 @@
+/* Size the dashboard from its actual content width, including sidebar and zoom. */
+#dashboard{container-type:inline-size;container-name:dashboard-space}
+#dashboard .dash-grid{grid-template-columns:repeat(var(--dashboard-summary-columns,2),minmax(0,1fr))!important;gap:16px;align-items:stretch}
+#dashboard .dash-grid>.dash-card{grid-column:auto!important;display:flex;flex-direction:column;min-height:0}
+#dashboard .dash-grid>.dash-card>h3{display:flex;align-items:center;min-height:68px;box-sizing:border-box;font-size:14px;line-height:1.35;padding:14px 16px}
+#dashboard .dash-grid>.dash-card>div{min-height:0!important;padding:16px;flex:1;font-size:14px}
+#dashboard .dash-summary-stack{display:contents!important}
+#dashboard .dash-grid>.dash-card p{font-size:14px;line-height:1.5}
+#dashboard .dash-grid .dash-item{min-width:0;overflow-wrap:anywhere}
+#dashboard #dashboard-workspace{grid-template-columns:minmax(0,1fr)!important;gap:18px;align-items:start}
+#dashboard .dashboard-quick-updates{display:contents!important}
+#dashboard #dashboard-workspace>.dash-card,#dashboard .dashboard-quick-updates>.dash-card{grid-column:auto;min-width:0;order:0}
+#dashboard #dashboard-mini-calendar{order:0!important}
+#dashboard #dashboard-rate-card{order:0!important}
+#dashboard #dashboard-rate-card .rate-control-row{gap:8px;padding:16px 18px 0}
+#dashboard #dashboard-rate-card .rate-tabs button{font-size:11px;padding:7px 6px}
+#dashboard #dashboard-workspace .dashboard-mini-calendar{padding:18px}
+body[data-hub-view=dashboard] #meeting-grid,body[data-hub-view=dashboard] #calendar,#dashboard #calendar{display:none!important}
+@container dashboard-space (min-width:660px){#dashboard #dashboard-workspace{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@container dashboard-space (min-width:1050px){#dashboard #dashboard-workspace{grid-template-columns:minmax(280px,1fr) minmax(350px,1.1fr) minmax(230px,.85fr)!important}#dashboard .dashboard-quick-updates{display:grid!important;grid-template-columns:minmax(0,1fr);grid-column:auto;gap:18px}}
+@media(max-width:600px){#dashboard .dash-grid{gap:12px}#dashboard .dash-grid>.dash-card>h3{font-size:13px;padding:12px;min-height:60px}#dashboard .dash-grid>.dash-card>div{padding:12px}#dashboard .dash-grid>.dash-card p{font-size:13px}#dashboard .dash-grid .dash-attendance-link{font-size:12px;padding:9px 10px}#dashboard .dash-grid .dash-item strong{font-size:13px}#dashboard .dash-grid .dash-item small{font-size:12px}}
+/* The full calendar has its own responsive toolbar, independent of dashboard rules. */
+#calendar{container-type:inline-size;container-name:calendar-space}
+body[data-hub-view=calendar] #calendar .calendar-tools{display:grid!important;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center}
+body[data-hub-view=calendar] #calendar .calendar-navigation{display:flex!important;flex-wrap:wrap!important;gap:8px;min-width:0;width:100%;align-items:center}
+body[data-hub-view=calendar] #calendar .calendar-navigation>button{height:42px;min-height:42px;min-width:42px;margin:0;flex:0 0 auto}
+body[data-hub-view=calendar] #calendar #calendar-month-picker{display:block;flex:0 1 168px!important;width:168px!important;min-width:0!important;max-width:100%!important;height:42px;min-height:42px;padding:8px;box-sizing:border-box;position:static}
+body[data-hub-view=calendar] #calendar .calendar-view-controls{display:grid!important;grid-template-columns:minmax(0,1fr);width:100%;gap:12px;align-items:stretch;flex:none!important}
+body[data-hub-view=calendar] #calendar #calendar-filter{width:100%!important;min-width:0!important;max-width:none!important;min-height:42px;height:42px;margin:0;box-sizing:border-box}
+#calendar .scheduler-view-switch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#calendar .scheduler-view-switch button{min-width:0;min-height:40px;padding:8px 6px!important;font-size:13px!important}
+#calendar .calendar-bottom-navigation{position:static!important;inset:auto!important;z-index:auto;margin:16px 0;padding:0;background:transparent;border:0;backdrop-filter:none}
+#calendar .calendar-bottom-navigation button{min-height:42px}
+@container calendar-space (max-width:520px){body[data-hub-view=calendar] #calendar #calendar-month-picker{display:none!important}#calendar .calendar-heading{align-items:flex-start;flex-wrap:wrap}#calendar .calendar-header-actions{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#calendar .calendar-header-actions button{width:100%;min-width:0;white-space:normal;justify-content:center;padding:10px!important;font-size:14px!important}}
+@container calendar-space (min-width:620px){body[data-hub-view=calendar] #calendar .calendar-view-controls{grid-template-columns:minmax(150px,.7fr) minmax(300px,1fr)}}
+@container calendar-space (min-width:1000px){body[data-hub-view=calendar] #calendar .calendar-tools{grid-template-columns:minmax(330px,.8fr) minmax(490px,1.2fr)}}
+/* One scrollable editor body; the header and actions do not overlap its fields. */
+#calendar-create-dialog.scheduler-editor{width:min(830px,calc(100% - 24px))!important;max-width:calc(100% - 24px)!important;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow:hidden!important;margin:auto;padding:0!important;border-radius:16px}
+#calendar-create-form{display:flex;flex-direction:column;max-height:inherit;min-width:0;margin:0}
+#calendar-create-dialog .scheduler-editor-header{position:static;flex:none;min-width:0;gap:16px;padding:20px 24px;background:#0c2338;color:#fff}
+#calendar-create-dialog .scheduler-editor-header>div{min-width:0}
+#calendar-create-dialog #calendar-create-close{display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;min-width:36px;min-height:36px;margin:0;padding:8px;flex:0 0 36px;background:transparent;color:#fff;border:1px solid #ffffff60;border-radius:50%;line-height:1;box-shadow:none}
+#calendar-create-close svg{display:block;width:18px;height:18px}
+#calendar-create-close:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
+#calendar-create-close:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#calendar-create-dialog .scheduler-editor-layout{flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+#calendar-create-dialog .scheduler-editor-main,#calendar-create-dialog .scheduler-guests{min-width:0;max-width:100%}
+#calendar-create-dialog .scheduler-date-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#calendar-create-dialog .scheduler-date-row label{min-width:0;max-width:100%;overflow:hidden}
+#calendar-create-dialog input,#calendar-create-dialog select,#calendar-create-dialog textarea{box-sizing:border-box;min-width:0!important;max-width:100%!important;min-inline-size:0;max-inline-size:100%}
+#calendar-create-dialog input[type=date],#calendar-create-dialog input[type=time]{width:100%!important;inline-size:100%;min-height:44px;padding:10px 8px;font-size:16px;-webkit-appearance:none;appearance:none;overflow:hidden}
+#calendar-create-dialog input::-webkit-date-and-time-value{text-align:left;min-width:0}
+#calendar-create-dialog .scheduler-editor-footer{position:static;flex:none;min-width:0;margin:0;padding:14px 24px;gap:10px;background:#fff;z-index:auto}
+#calendar-create-dialog .scheduler-editor-footer .dialog-actions{max-width:100%;flex-wrap:wrap;gap:10px}
+#calendar-create-dialog .scheduler-editor-footer button{min-height:44px}
+@media(max-width:600px){#calendar-create-dialog .scheduler-editor-header{padding:18px}#calendar-create-dialog .scheduler-editor-main{padding:18px}#calendar-create-dialog .scheduler-editor-layout{grid-template-columns:minmax(0,1fr)}#calendar-create-dialog .scheduler-editor-footer{padding:12px 18px}#calendar-create-dialog .scheduler-date-row{gap:10px}#calendar-create-dialog .scheduler-repeat-end{grid-template-columns:minmax(0,1fr)}#calendar-create-dialog .scheduler-category-picker{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:350px){#calendar-create-dialog .scheduler-date-row{grid-template-columns:minmax(0,1fr)}}
+
+@container calendar-space (max-width:520px){body[data-hub-view=calendar] #calendar #calendar-create,body[data-hub-view=calendar] #calendar #calendar-connect{font-size:14px!important;min-height:48px;white-space:nowrap!important;padding:10px 8px!important;gap:7px}body[data-hub-view=calendar] #calendar #calendar-create svg,body[data-hub-view=calendar] #calendar #calendar-connect img{width:22px;height:22px}}
+@container calendar-space (max-width:280px){#calendar .calendar-header-actions{grid-template-columns:minmax(0,1fr)}}
+#calendar-create-dialog .scheduler-editor-footer button{font-size:14px}

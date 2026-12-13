@@ -34,6 +34,4 @@ async function loadDashboardMiniCalendar(){
 const compactDashboardShowHub=showHubTab;showHubTab=function(){compactDashboardShowHub();$('meeting-grid').prepend($('calendar'));const onDashboard=$('dashboard').style.display!=='none';if(onDashboard){$('calendar').style.display='none';$('meeting-grid').style.display='none';loadDashboardMiniCalendar()}};
 const compactDashboardLoad=loadDashboard;loadDashboard=async function(...args){await compactDashboardLoad(...args);if($('dashboard').style.display!=='none')await loadDashboardMiniCalendar()};
 
-// Fill the spare slot only when the responsive summary becomes two columns.
-function fillDashboardPitchGap(){const grid=$('dashboard').querySelector('.dash-grid'),stack=grid?.querySelector('.dash-summary-stack');if(!grid||!stack)return;const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean);grid.classList.toggle('dashboard-two-column-fill',columns.length===2&&getComputedStyle(stack).display==='contents')}
-new ResizeObserver(fillDashboardPitchGap).observe($('dashboard').querySelector('.dash-grid'));window.addEventListener('resize',fillDashboardPitchGap);fillDashboardPitchGap();
+// Summary sizing is handled by portal-geometry.js from the actual grid width.

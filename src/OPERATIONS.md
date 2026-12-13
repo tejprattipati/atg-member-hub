@@ -128,3 +128,14 @@ Private source URLs and the import backup remain in the private database/import 
 Final live checks: saved Eddie’s existing four-person roster and Freshworks’ existing stock/material fields from the actual portal. Chris’s five-person IREN roster remained unchanged. Additional rollback tests verified valid vote and coffee-chat notifications, already-voted suppression and cancelled-chat suppression.
 
 December 13 follow-up: live Profile test notifications were accepted by the push service. Fixed the self-test sender’s handling of empty acknowledgement RPC responses, which had falsely returned 503 after successful delivery. Retested through Profile: “Test sent. Check your device’s notifications.” All three categories were enabled on the device. Physical iPhone delivery remains unverified.
+
+
+## Dynamic dashboard and calendar geometry — December 13, 2026
+
+The primary tab router now leaves the full calendar in its own tab, including when invoked by the originally registered hash-change handler. Dashboard summaries are real grid children and choose four, two, or one columns from their measured usable width. Lower widgets use container queries to fill three, two, or one columns. Removed the previous pitch-card spanning workaround that left another card stranded.
+
+The calendar toolbar wraps groups without fixed intrinsic minimum widths; the redundant native month input is hidden in narrow calendars. Calendar bottom navigation remains in normal flow. The event creator has a bounded dialog with one internally scrolling body between its header and footer. Native date/time fields use constrained column widths; the close control uses a single SVG icon and keyboard-only focus ring.
+
+Verified local previews at 320, 390, 844, 1024, 1440 and 1920 CSS-pixel widths, including short landscape heights. No horizontal page or dialog overflow, toolbar collisions, hidden main-dashboard calendar regression, or field escape was observed. Card headers align. Verified Calendar → Dashboard transitions, matched 48px phone action buttons, and preserved the four-card/three-column laptop composition. Actual iOS native control rendering still needs a device check.
+
+The Home Screen icon now uses the user-selected metallic silver ATG lettering and a dark navy gradient. Versioned icon URLs update the manifest, Apple touch icon, service-worker notification icon and Profile image together. Previously installed iOS Home Screen icons may retain the old image until removed and added again.

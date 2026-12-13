@@ -24,7 +24,7 @@
 #dashboard .dashboard-mini-heading .button-light{background:#183655!important;color:#fff!important;border:1px solid #183655!important}
 #dashboard .dashboard-mini-heading .button-light:hover{background:#244d70!important;border-color:#244d70!important}
 #dashboard .dashboard-mini-heading .button-light:focus-visible{outline:3px solid #8aabc9;outline-offset:3px}
-#dashboard .dash-grid.dashboard-two-column-fill>.dash-card:has(#dashboard-pitches){grid-column:1/-1!important}
+
 #dashboard-rate-card .rate-control-row{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px}
 #dashboard-rate-card .rate-tabs{flex-wrap:nowrap;flex:none;margin:0}
 #dashboard-rate-card .rate-tabs button{white-space:nowrap}
