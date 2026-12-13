@@ -76,8 +76,8 @@ async function attendanceTick(req:Request,raw:string){
  }
 
  if(body.test)await rpc('atg_notification_test');
- const rows=await rpc('atg_notification_batch',{limit_input:10});if(!rows.length)return Response.json({ok:true,sent:0,queued:0});
+ const rows=await rpc('atg_notification_batch',{limit_input:10});let push:any;try{push=await deliverAtgPush(rpc)}catch(_){push={deferred:true}}if(!rows.length)return Response.json({ok:true,sent:0,queued:0,push});
  let result:any;try{const url=new URL(bridge);if(url.protocol!=='https:'||url.hostname!=='script.google.com')throw new Error('Invalid mail bridge');const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,kind:'attendance_notifications',notifications:rows.map(attendanceMail)})});result=await r.json();if(!r.ok||!result?.ok)throw new Error('ATG Bot delivery failed');}catch(_){for(const row of rows)await rpc('atg_notification_ack',{id_input:row.id,token_input:row.claim_token,sent_input:false,error_input:'ATG Bot delivery unavailable'});throw new Error('ATG Bot delivery unavailable');}
  const sent=new Set(result.sent||[]);for(const row of rows)await rpc('atg_notification_ack',{id_input:row.id,token_input:row.claim_token,sent_input:sent.has(row.id),error_input:sent.has(row.id)?null:result.quota?'Daily sender quota reached':'Delivery deferred'});
- return Response.json({ok:true,sent:sent.size,deferred:rows.length-sent.size});
+ return Response.json({ok:true,sent:sent.size,deferred:rows.length-sent.size,push});
 }

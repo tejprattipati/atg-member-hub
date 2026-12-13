@@ -1,5 +1,6 @@
 import { Webhook } from 'npm:standardwebhooks@1.0.0';
 Deno.serve(async req => {
+ if(req.method==='OPTIONS')return new Response('ok',{headers:atgPushCors});
  if(req.method !== 'POST') return Response.json({error:'Method not allowed'},{status:405});
  try {
   const signingSecret=Deno.env.get('SEND_EMAIL_HOOK_SECRET');
@@ -7,6 +8,7 @@ Deno.serve(async req => {
   const bridgeUrl=Deno.env.get('ATG_MAIL_BRIDGE_URL');
   if(!signingSecret || !bridgeSecret || !bridgeUrl) throw new Error('Not configured');
   const raw=await req.text();
+  if(JSON.parse(raw)?.kind==='push_dispatch_self'){try{return await atgPushSelf(req,JSON.parse(raw))}catch(_){return Response.json({ok:false,error:'Push delivery unavailable. Try again.'},{status:503,headers:atgPushCors})}}
   if(JSON.parse(raw)?.kind==='attendance_tick')return await attendanceTick(req,raw);
   const payload=new Webhook(signingSecret.replace('v1,whsec_','')).verify(raw,Object.fromEntries(req.headers)) as {user?:{email?:string},email_data?:{token?:string,email_action_type?:string}};
   const email=payload.user?.email || '',code=payload.email_data?.token || '';
@@ -98,8 +100,39 @@ async function attendanceTick(req:Request,raw:string){
  }
 
  if(body.test)await rpc('atg_notification_test');
- const rows=await rpc('atg_notification_batch',{limit_input:10});if(!rows.length)return Response.json({ok:true,sent:0,queued:0});
+ const rows=await rpc('atg_notification_batch',{limit_input:10});let push:any;try{push=await deliverAtgPush(rpc)}catch(_){push={deferred:true}}if(!rows.length)return Response.json({ok:true,sent:0,queued:0,push});
  let result:any;try{const url=new URL(bridge);if(url.protocol!=='https:'||url.hostname!=='script.google.com')throw new Error('Invalid mail bridge');const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,kind:'attendance_notifications',notifications:rows.map(attendanceMail)})});result=await r.json();if(!r.ok||!result?.ok)throw new Error('ATG Bot delivery failed');}catch(_){for(const row of rows)await rpc('atg_notification_ack',{id_input:row.id,token_input:row.claim_token,sent_input:false,error_input:'ATG Bot delivery unavailable'});throw new Error('ATG Bot delivery unavailable');}
  const sent=new Set(result.sent||[]);for(const row of rows)await rpc('atg_notification_ack',{id_input:row.id,token_input:row.claim_token,sent_input:sent.has(row.id),error_input:sent.has(row.id)?null:result.quota?'Daily sender quota reached':'Delivery deferred'});
- return Response.json({ok:true,sent:sent.size,deferred:rows.length-sent.size});
+ return Response.json({ok:true,sent:sent.size,deferred:rows.length-sent.size,push});
+}
+
+import webpush from 'npm:web-push@3.6.7';
+const atgPushCors={'Access-Control-Allow-Origin':'https://members.atgumich.com','Access-Control-Allow-Headers':'authorization,x-client-info,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin'};
+
+function atgPushMessage(row:any){
+ const p=row.payload||{};if(row.test)return {title:'ATG Member Hub',body:String(p.body||'Notifications are ready.'),url:'/#profile',tag:'atg-push-test'};
+ if(row.category==='coffee_assignment')return {title:'Your ATG Coffee Chat',body:'You’re matched with '+String(p.partner_name||'your host')+' for the week of '+String(p.week_of||'this week')+'. Open the hub to coordinate your chat.',url:'/#coffee-chats',tag:'coffee-'+row.id};
+ if(row.category==='vote_reminder')return {title:'ATG Voting Deadline',body:'You haven’t voted on '+String(p.title||'this pitch')+(p.ticker?' ['+p.ticker+']':'')+'. '+(p.closes_at?'Voting closes '+new Date(p.closes_at).toLocaleString('en-US',{timeZone:'America/Detroit',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Eastern.':'Open the pitch to vote before the deadline.'),url:p.pitch_id?'/#pitch/'+encodeURIComponent(p.pitch_id):'/#pitches-section',tag:'vote-'+String(p.poll_id||row.id)};
+ if(row.category==='calendar_change')return {title:p.cancelled?'ATG Meeting Cancelled':'ATG Meeting Updated',body:String(p.title||'Your meeting')+(p.cancelled?' has been cancelled.':': '+(p.starts_at?new Date(p.starts_at).toLocaleString('en-US',{timeZone:'America/Detroit',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Eastern':'Schedule changed')+(p.location?' · '+p.location:'')),url:p.event_id?'/#calendar/event/'+encodeURIComponent(p.event_id):'/#calendar',tag:'meeting-'+String(p.event_id||row.id)};
+ throw new Error('Unsupported push type');
+}
+async function deliverAtgPush(rpc:(name:string,args?:any)=>Promise<any>,memberId:string|null=null){
+ const batch=await rpc('atg_push_batch',{limit_input:30,member_input:memberId});let sent=0,deferred=0,expired=0;
+ if(!batch.items?.length)return {sent,deferred,expired};if(!batch.config?.privateKey)throw new Error('Push sender is not configured');
+ for(const row of batch.items){let ok=false,gone=false;try{
+ const endpoint=new URL(row.subscription.endpoint);if(endpoint.protocol!=='https:'||!['web.push.apple.com','fcm.googleapis.com','updates.push.services.mozilla.com'].includes(endpoint.hostname)||endpoint.port||endpoint.username||endpoint.password)throw new Error('Unsupported push endpoint');
+ const request=webpush.generateRequestDetails(row.subscription,JSON.stringify(atgPushMessage(row)),{TTL:86400,urgency:'normal',contentEncoding:'aes128gcm',vapidDetails:batch.config});
+ const response=await fetch(request.endpoint,{method:'POST',headers:request.headers,body:request.body,redirect:'error',signal:AbortSignal.timeout(10000)});ok=response.status>=200&&response.status<300;gone=response.status===404||response.status===410;await response.body?.cancel();
+ }catch(_){/* Delivery retries never log device endpoints or encryption keys. */}
+ await rpc('atg_push_ack',{id_input:row.id,token_input:row.claim_token,sent_input:ok,expired_input:gone});if(ok)sent++;else if(gone)expired++;else deferred++;
+ }return {sent,deferred,expired};
+}
+async function atgPushSelf(req:Request,body:any){
+ const base=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),bearer=req.headers.get('Authorization');
+ if(!base||!service||!bearer?.startsWith('Bearer '))return Response.json({ok:false,error:'Sign in first'},{status:401,headers:atgPushCors});
+ const verify=await fetch(base+'/auth/v1/user',{headers:{apikey:service,Authorization:bearer}});if(!verify.ok)return Response.json({ok:false,error:'Sign in again to test notifications'},{status:401,headers:atgPushCors});await verify.body?.cancel();
+ const r=await fetch(base+'/rest/v1/rpc/atg_push_settings',{method:'POST',headers:{apikey:service,Authorization:bearer,'Content-Type':'application/json'},body:JSON.stringify({action_input:'test',subscription_input:{endpoint:body.endpoint},preferences_input:null})});
+ if(!r.ok)return Response.json({ok:false,error:'Enable notifications on this device first, or wait one minute before another test'},{status:400,headers:atgPushCors});const own=await r.json();
+ const rpc=async(name:string,args:any={})=>{const res=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(args)});if(!res.ok)throw new Error('Push delivery request failed');return res.json()};
+ const result=await deliverAtgPush(rpc,own.member_id);return Response.json({ok:result.sent>0,...result},{headers:atgPushCors});
 }
