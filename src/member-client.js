@@ -1,5 +1,5 @@
 // Browser-side connector. Supabase URL and public key must be supplied at deployment.
-// This module holds sessions only for the lifetime of this tab.
+// Supabase restores the saved session on this device; explicit sign-out clears it.
 export function createMemberClient(supabase) {
   let member = null;
   async function loadMember() {
