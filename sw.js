@@ -1,4 +1,4 @@
-const ATG_STATIC='atg-app-static-v3';
+const ATG_STATIC='atg-app-static-v4';
 self.addEventListener('install',event=>{event.waitUntil(caches.open(ATG_STATIC).then(cache=>cache.addAll(['/offline.html','/assets/app/atg-silver-192.png'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('atg-app-static-')&&k!==ATG_STATIC).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // Membership pages and API responses always use the network; private records are never cached.
