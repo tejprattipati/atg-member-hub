@@ -1,0 +1,11 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const c={initOperations:async()=>{},window:{addEventListener(){}},sixDesks:[]};vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/role-selector.js','utf8'),c);
+const data={me:'own',is_board:true,hosts:[{id:'private-host'}],students:[{id:'private-student'}],assignments:[{student_id:'own',host_id:'h'},{student_id:'s',host_id:'own'},{student_id:'other',host_id:'h'}]};
+vm.runInContext("roleViewSelection=new Set(['member'])",c);let filtered=c.roleViewRpc(data,'atg_coffee_workspace');assert.equal(filtered.is_board,false);assert.equal(filtered.hosts.length,0);assert.equal(filtered.students.length,0);assert.equal(filtered.assignments.length,2);
+vm.runInContext("roleViewSelection=new Set(['ic','education'])",c);assert.equal(c.roleViewRpc(data,'atg_coffee_workspace').is_board,false);
+vm.runInContext("roleViewSelection=new Set(['member','board'])",c);assert.equal(c.roleViewRpc(data,'atg_coffee_workspace').assignments.length,3);
+vm.runInContext("roleViewSelection=null",c);assert.equal(c.roleViewRpc(data,'atg_coffee_workspace'),data);
+const scheduler=fs.readFileSync(__dirname+'/calendar-scheduler.js','utf8');vm.runInContext(scheduler.match(/function schedulerShouldSuggestLink[^\n]+/)[0],c);
+for(const state of [{enabled:true,linked:false},{enabled:true,linked:true},{enabled:false,linked:true}])assert.equal(c.schedulerShouldSuggestLink(state,{dismissed:false}),false);
+assert.equal(c.schedulerShouldSuggestLink({enabled:false,linked:false},{dismissed:true}),false);assert.equal(c.schedulerShouldSuggestLink({enabled:false,linked:false},{dismissed:false}),true);
+console.log('PASS: member/IC previews exclude Board rosters and other people’s chats; Board combinations retain access; existing links and dismissed reminders suppress prompts.');
