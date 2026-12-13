@@ -9,7 +9,7 @@ renderPitchHistory=function(){
   copy.append(attNode('small',date,'eyebrow'),attNode('h3',pitchLabel(p)));head.append(copy,attNode('span',p.ic_decision==='approved'?'IC · Yes':p.ic_decision==='declined'?'IC · No':'IC · Not Recorded','historical-ic-result'));article.append(head);
   if(p.yes_count==null||p.no_count==null)article.append(attNode('p','Club voting results were not recorded in the available archive.','subtle'));else article.append(pitchVoteChart(p.yes_count,p.no_count));
   if(p.source_note)article.append(attNode('p',p.source_note,'historical-source-note subtle'));
-  const links=attNode('div',undefined,'pitch-material-links');for(const [url,label,type]of [[p.deck_url,'Open Deck','powerpoint'],[p.model_url,'Open DCF Model','excel']])if(url){const link=attNode('a',label,'button-light');link.href=url;link.target='_blank';link.rel='noopener';links.append(link)}if(links.children.length)article.append(links);
+  const links=attNode('div',undefined,'pitch-material-links');for(const [url,label,type]of [[p.deck_url,'Open Deck','powerpoint'],[p.model_url,'Open DCF Model','excel']])if(url){const link=pitchMaterialLink(type==='powerpoint'?'deck':'model',url);link.children[1].textContent=label.toUpperCase();links.append(link)}if(links.children.length)article.append(links);
   return article;
  }
  function list(rows,target,collapse){for(const [index,p]of rows.entries()){if(collapse&&index===2){const older=attNode('details',undefined,'historical-older');older.append(attNode('summary','Show Older Pitches ('+(rows.length-2)+')'));const grid=attNode('div',undefined,'historical-pitch-grid');older.append(grid);target.append(older);target=grid}target.append(card(p))}}

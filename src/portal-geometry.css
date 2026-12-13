@@ -59,3 +59,6 @@ body[data-hub-view=calendar] #calendar #calendar-filter{width:100%!important;min
 @container calendar-space (max-width:520px){body[data-hub-view=calendar] #calendar #calendar-create,body[data-hub-view=calendar] #calendar #calendar-connect{font-size:14px!important;min-height:48px;white-space:nowrap!important;padding:10px 8px!important;gap:7px}body[data-hub-view=calendar] #calendar #calendar-create svg,body[data-hub-view=calendar] #calendar #calendar-connect img{width:22px;height:22px}}
 @container calendar-space (max-width:280px){#calendar .calendar-header-actions{grid-template-columns:minmax(0,1fr)}}
 #calendar-create-dialog .scheduler-editor-footer button{font-size:14px}
+
+#scheduler-guest-count{background:#193e5e;color:#fff;border-color:#193e5e}
+@media(max-width:700px){#calendar-create-dialog #calendar-create-close{width:44px;height:44px;min-width:44px;min-height:44px;flex-basis:44px}}
