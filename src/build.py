@@ -124,6 +124,7 @@ s=s.replace('</style></head>',(p/'portal-responsive.css').read_text()+'\n</style
 # Final calendar title, readable actions and compact dashboard calendar.
 s=s.replace('</style></head>',(p/'calendar-usability.css').read_text()+'\n</style></head>',1)
 s=s.replace('</script></body>',(p/'calendar-usability.js').read_text()+'\n</script></body>',1)
+s=s.replace('member-client.js?v=signin-recovery1','member-client.js?v=coffee-progress2')
 (p/'index.html').write_text(s)
 c=(p/'member-client.js.base').read_text()
 extra="""
