@@ -1,0 +1,17 @@
+#dashboard .dash-grid>.dash-card[hidden]{display:none!important}
+#dashboard .dashboard-shortcut{position:relative;transition:border-color .15s,box-shadow .15s}
+#dashboard .dashboard-shortcut:hover{border-color:#9fb4c7;box-shadow:0 4px 16px #102b4514}
+#dashboard .dashboard-card-link{color:inherit;text-decoration:none;outline:none}
+#dashboard .dashboard-card-link:after{content:'';position:absolute;inset:0;border-radius:inherit;z-index:1}
+#dashboard .dashboard-card-link:focus-visible:after{outline:3px solid #557e9f;outline-offset:3px}
+#dashboard .dashboard-detail-link,#dashboard .dash-attendance-link{position:relative;z-index:2;color:#183b59;text-decoration:none}
+#dashboard .dashboard-detail-link:hover{text-decoration:underline}
+#dashboard .dashboard-detail-link:focus-visible{outline:2px solid #557e9f;outline-offset:3px}
+#dashboard .dashboard-team-summary{display:flex;align-items:center;gap:14px;min-width:0;margin-bottom:12px}
+#dashboard .dashboard-team-summary>div{min-width:0}
+#dashboard .dashboard-team-summary strong{display:block;font-size:16px;line-height:1.35}
+#dashboard .dashboard-team-summary p{margin-top:5px;overflow-wrap:anywhere}
+#dashboard .dashboard-team-logo{width:64px;height:64px;object-fit:cover;flex:0 0 64px;border-radius:12px;border:1px solid #dce5ed}
+#dashboard .dashboard-request-number{display:block;font-size:30px;line-height:1.1;margin-bottom:8px;color:#183655}
+#dashboard .dashboard-shortcut small{display:block;line-height:1.5;margin-top:7px}
+@media(max-width:600px){#dashboard .dashboard-team-summary{gap:10px;flex-wrap:wrap}#dashboard .dashboard-team-logo{width:50px;height:50px;flex-basis:50px}#dashboard .dashboard-team-summary strong{font-size:14px}}

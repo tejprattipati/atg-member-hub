@@ -1,7 +1,7 @@
 // Flatten the visual summary into real grid children, so odd wrapper placement cannot leave holes.
 const dashboardSummaryGrid=$('dashboard').querySelector('.dash-grid');
 const summaryStack=dashboardSummaryGrid.querySelector('.dash-summary-stack');if(summaryStack)summaryStack.replaceWith(...summaryStack.children);
-function sizeDashboardSummaries(){const width=dashboardSummaryGrid.getBoundingClientRect().width;const columns=width>=960?4:width>=340?2:1;dashboardSummaryGrid.style.setProperty('--dashboard-summary-columns',columns);dashboardSummaryGrid.classList.remove('dashboard-two-column-fill')}
+function sizeDashboardSummaries(){const width=dashboardSummaryGrid.getBoundingClientRect().width,cards=[...dashboardSummaryGrid.children].filter(c=>!c.hidden),count=cards.length;const columns=width>=960?(count===5||count===6?6:Math.min(4,count||1)):width>=340?Math.min(2,count||1):1;dashboardSummaryGrid.style.setProperty('--dashboard-summary-columns',columns);cards.forEach((card,i)=>card.style.setProperty('grid-column','span '+(columns===6?(count===5&&i>=3?3:2):columns===2&&count%2&&i===count-1?2:1),'important'));dashboardSummaryGrid.classList.remove('dashboard-two-column-fill')}
 new ResizeObserver(sizeDashboardSummaries).observe(dashboardSummaryGrid);sizeDashboardSummaries();
 // Use a single clean close icon; focus remains visible for keyboard navigation.
 const schedulerCloseIcon=document.createElementNS('http://www.w3.org/2000/svg','svg');schedulerCloseIcon.setAttribute('viewBox','0 0 24 24');schedulerCloseIcon.setAttribute('aria-hidden','true');schedulerCloseIcon.innerHTML='<path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';$('calendar-create-close').replaceChildren(schedulerCloseIcon);
