@@ -1769,24 +1769,24 @@ const marketDashboardLoad=loadDashboard;loadDashboard=async function(...args){aw
 function profileRoleLabel(me,preview=null){
  if(preview){
   if(['board','internal','operations','education_manager'].some(k=>preview.has(k))){
-   if(preview.has('internal'))return 'VP INTERNAL RELATIONS';
-   if(preview.has('operations'))return 'VP OPERATIONS';
-   if(preview.has('education_manager'))return 'VP EDUCATION';
-   return String(me?.role||'BOARD').toUpperCase();
+   if(preview.has('internal'))return 'VP Internal Relations';
+   if(preview.has('operations'))return 'VP Operations';
+   if(preview.has('education_manager'))return 'VP Education';
+   return String(me?.role||'Board');
   }
-  if([...preview].some(k=>k.startsWith('sector:')))return 'SECTOR HEAD';
-  if(preview.has('advisor'))return 'SENIOR ADVISOR';
-  if(preview.has('freshman')||preview.has('education'))return 'ANALYST';
-  if(preview.has('sophomore')||preview.has('prodev'))return 'SENIOR ANALYST';
+  if([...preview].some(k=>k.startsWith('sector:')))return 'Sector Head';
+  if(preview.has('advisor'))return 'Senior Advisor';
+  if(preview.has('freshman')||preview.has('education'))return 'Analyst';
+  if(preview.has('sophomore')||preview.has('prodev'))return 'Senior Analyst';
  }
  const role=String(me?.role||'').trim();
- if(me?.board_member)return (role||'BOARD').toUpperCase();
- if(me?.sector_head||/sector head|desk head/i.test(role))return 'SECTOR HEAD';
- if(/senior advisor/i.test(role))return 'SENIOR ADVISOR';
+ if(me?.board_member)return (role||'Board');
+ if(me?.sector_head||/sector head|desk head/i.test(role))return 'Sector Head';
+ if(/senior advisor/i.test(role))return 'Senior Advisor';
  const now=new Date(),academicEnd=now.getFullYear()+(now.getMonth()>=7?1:0),years=Number(me?.class_year)-academicEnd;
- if(years===3)return 'ANALYST';
- if(years===2||years===1)return 'SENIOR ANALYST';
- return (role||'ANALYST').toUpperCase();
+ if(years===3)return 'Analyst';
+ if(years===2||years===1)return 'Senior Analyst';
+ return (role||'Analyst');
 }
 function updateProfileRoleLabel(){const me=roleViewOwner||attendanceMember;if(me)$('sidebar-role').textContent=profileRoleLabel(me,roleViewSelection)}
 const profileRoleLoad=loadProfile;loadProfile=async function(...args){await profileRoleLoad(...args);updateProfileRoleLabel()};
@@ -1809,7 +1809,7 @@ setupRoleSelector=function(){
  const update=()=>{open.href='/simulation/?persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
 };
 
-function ballotMemberRole(m){if(m.role&&m.role!=='Member')return m.role;const label=profileRoleLabel(m);return label==='SENIOR ANALYST'?'Senior Analyst':label==='ANALYST'?'Analyst':label==='SENIOR ADVISOR'?'Senior Advisor':label==='SECTOR HEAD'?'Sector Head':m.role||'Member'}
+function ballotMemberRole(m){return profileRoleLabel(m)}
 
 </script></body></html>
 
