@@ -425,7 +425,7 @@ body[data-hub-view=calendar] #calendar .scheduler-view-switch{box-sizing:border-
 #dashboard{container-type:inline-size;container-name:dashboard-space}
 #dashboard .dash-grid{grid-template-columns:repeat(var(--dashboard-summary-columns,2),minmax(0,1fr))!important;gap:16px;align-items:stretch}
 #dashboard .dash-grid>.dash-card{grid-column:auto!important;display:flex;flex-direction:column;min-height:0}
-#dashboard .dash-grid>.dash-card>h3{display:flex;align-items:center;min-height:68px;box-sizing:border-box;font-size:14px;line-height:1.35;padding:14px 16px}
+#dashboard .dash-grid>.dash-card>h3{display:flex;align-items:center;min-height:48px;box-sizing:border-box;font-size:14px;line-height:1.35;padding:10px 16px}
 #dashboard .dash-grid>.dash-card>div{min-height:0!important;padding:16px;flex:1;font-size:14px}
 #dashboard .dash-summary-stack{display:contents!important}
 #dashboard .dash-grid>.dash-card p{font-size:14px;line-height:1.5}
@@ -441,7 +441,7 @@ body[data-hub-view=calendar] #calendar .scheduler-view-switch{box-sizing:border-
 body[data-hub-view=dashboard] #meeting-grid,body[data-hub-view=dashboard] #calendar,#dashboard #calendar{display:none!important}
 @container dashboard-space (min-width:660px){#dashboard #dashboard-workspace{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @container dashboard-space (min-width:1050px){#dashboard #dashboard-workspace{grid-template-columns:minmax(280px,1fr) minmax(350px,1.1fr) minmax(230px,.85fr)!important}#dashboard .dashboard-quick-updates{display:grid!important;grid-template-columns:minmax(0,1fr);grid-column:auto;gap:18px}}
-@media(max-width:600px){#dashboard .dash-grid{gap:12px}#dashboard .dash-grid>.dash-card>h3{font-size:13px;padding:12px;min-height:60px}#dashboard .dash-grid>.dash-card>div{padding:12px}#dashboard .dash-grid>.dash-card p{font-size:13px}#dashboard .dash-grid .dash-attendance-link{font-size:12px;padding:9px 10px}#dashboard .dash-grid .dash-item strong{font-size:13px}#dashboard .dash-grid .dash-item small{font-size:12px}}
+@media(max-width:600px){#dashboard .dash-grid{gap:12px}#dashboard .dash-grid>.dash-card>h3{font-size:13px;padding:9px 12px;min-height:44px}#dashboard .dash-grid>.dash-card>div{padding:12px}#dashboard .dash-grid>.dash-card p{font-size:13px}#dashboard .dash-grid .dash-attendance-link{font-size:12px;padding:9px 10px}#dashboard .dash-grid .dash-item strong{font-size:13px}#dashboard .dash-grid .dash-item small{font-size:12px}}
 /* The full calendar has its own responsive toolbar, independent of dashboard rules. */
 #calendar{container-type:inline-size;container-name:calendar-space}
 body[data-hub-view=calendar] #calendar .calendar-tools{display:grid!important;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center}
