@@ -714,6 +714,10 @@ body:has(#hub:not(.hidden)) main.wrap{padding-top:24px}
 .attendance-bars-legend i{width:7px;height:7px;border-radius:2px;display:block}
 @media(max-width:700px){.attendance-donut-layout{gap:12px}.attendance-donut{width:88px;height:88px;flex-basis:88px}.attendance-donut-center{width:64px;height:64px}#attendance-summary .attendance-donut-center b{font-size:21px}}
 
+#attendance-summary.attendance-no-allowances{grid-template-columns:repeat(3,minmax(0,1fr))}
+#attendance-summary>[hidden]{display:none!important}
+@media(max-width:700px){#attendance-summary.attendance-no-allowances{grid-template-columns:repeat(2,minmax(0,1fr))}#attendance-summary.attendance-no-allowances>.attendance-donut-card{grid-column:1/-1}}
+
 .education-visual-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:132px;padding:20px 28px;margin:0 0 24px;border:1px solid #294b68;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 88% 20%,#2c506c 0,transparent 55%),linear-gradient(110deg,#102a44,#163954);color:#e7eef5}
 .education-banner-copy{min-width:0}.education-banner-kicker{display:block;font-size:10px;font-weight:600;letter-spacing:1.7px;color:#b5c9da;margin-bottom:9px}.education-banner-copy strong{font-size:25px;line-height:1.25;font-weight:600}.education-banner-copy p{font-size:13px;line-height:1.6;color:#cad9e5;margin:9px 0 0}.education-line-art{display:block;flex:none;width:140px;color:#c7d8e6}.education-line-art svg{display:block;width:100%;height:auto}
 #education .education-visual-quiz{padding:0;overflow:hidden;display:flex;flex-direction:column}
@@ -777,6 +781,26 @@ body:has(#hub:not(.hidden)) main.wrap{padding-top:24px}
 #dashboard .dashboard-mini-heading h3{margin:0!important;padding:0!important;align-self:center;justify-self:start;line-height:1.3}
 #dashboard .dashboard-mini-heading a{align-self:center;justify-self:end;margin:0!important;display:inline-flex;align-items:center}
 #dashboard .dashboard-mini-navigation,#dashboard .dashboard-mini-days{width:100%;padding-left:0!important;padding-right:0!important;min-width:0;box-sizing:border-box}
+/* Use the full Board card for its three primary actions. */
+#dashboard #dashboard-board-card{display:flex;flex-direction:column}
+#dashboard #dashboard-board-card>div{display:flex;flex:1;flex-direction:column;height:auto!important;box-sizing:border-box}
+#dashboard #dashboard-board-card .dashboard-board-metrics{flex:1;margin-bottom:12px;align-items:stretch}
+#dashboard #dashboard-board-card .dashboard-board-metric{flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;min-height:112px;padding:16px;background:linear-gradient(140deg,#f4f7fa,#eaf0f5)}
+#dashboard #dashboard-board-card .dashboard-action-icon{width:28px;height:28px;flex:0 0 28px}
+#dashboard #dashboard-board-card .dashboard-metric-copy{flex:0 0 auto;width:100%}
+#dashboard #dashboard-board-card .dashboard-request-number{font-size:32px;line-height:1.1;margin-bottom:7px}
+#dashboard #dashboard-board-card .dashboard-metric-copy>span{font-size:12px;line-height:1.4}
+#dashboard #dashboard-board-card .dashboard-metric-chevron{position:absolute;top:13px;right:13px}
+#dashboard #dashboard-board-card .dashboard-board-open{align-self:flex-start}
+@media(max-width:600px){#dashboard #dashboard-board-card .dashboard-board-metric{min-height:110px;padding:12px}#dashboard #dashboard-board-card .dashboard-board-metrics{gap:8px}#dashboard #dashboard-board-card .dashboard-request-number{font-size:28px}}
+
+#dashboard #dashboard-board-card.dashboard-board-blended>div{position:relative;isolation:isolate;overflow:hidden;background:#112c46}
+#dashboard #dashboard-board-card .dashboard-board-art{position:absolute;inset:0;z-index:-2}
+#dashboard #dashboard-board-card.dashboard-board-blended>div:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#07182aea,#0a1e31b8)}
+#dashboard #dashboard-board-card.dashboard-board-blended .dashboard-board-metric{background:#112c46b8;border-color:#d3e0ec50;color:#fff;backdrop-filter:blur(3px)}
+#dashboard #dashboard-board-card.dashboard-board-blended .dashboard-request-number{color:#fff}
+#dashboard #dashboard-board-card.dashboard-board-blended .dashboard-metric-copy>span,#dashboard #dashboard-board-card.dashboard-board-blended .dashboard-metric-chevron{color:#dce6ef}
+#dashboard #dashboard-board-card.dashboard-board-blended .dashboard-board-open{background:#e7eef5;color:#173b5a}
 
 body>header{justify-content:flex-start!important;padding:8px 24px!important;min-height:86px;background:#0b1d33!important;gap:0}
 body>header>a{display:flex;align-items:center;justify-content:flex-start;margin:0!important;padding:0!important;max-width:none}
@@ -1771,7 +1795,7 @@ const archiveVisualOriginal=renderPitchHistory;renderPitchHistory=function(){arc
 // Attendance graphics use the existing protected records and retain unrecorded statuses.
 const visualAttendanceSummaryOriginal=renderAttendanceSummary;
 renderAttendanceSummary=function(...args){
- visualAttendanceSummaryOriginal(...args);const cards=$('attendance-summary').children;if(cards.length<4)return;
+ visualAttendanceSummaryOriginal(...args);const root=$('attendance-summary'),cards=root.children;if(cards.length<4)return;root.classList.remove('hidden');root.classList.toggle('attendance-no-allowances',attendancePolicy.tracked===false);cards[3].hidden=attendancePolicy.tracked===false;
  const past=attendanceEvents.filter(e=>new Date(e.ends_at||e.starts_at)<=new Date()),recorded=past.filter(e=>['present','unexcused','excused'].includes(e.status));
  const colors={present:'#9ebfdb',unexcused:'#e0e5ec',excused:'#cfbd91'},names={present:'Attended',unexcused:'Not Attended',excused:'Excused'};
  const total=recorded.length,counts=Object.fromEntries(Object.keys(names).map(key=>[key,recorded.filter(e=>e.status===key).length]));
@@ -1945,6 +1969,7 @@ function decorateDashboardEvents(){
  }
 }
 function decorateDashboardBoard(){
+ const boardCard=$('dashboard-board-card');if(boardCard){const vp=/^VP\s/i.test(attendanceMember?.role||'');boardCard.classList.toggle('dashboard-board-blended',vp);boardCard.querySelector('.dashboard-board-art')?.remove();if(vp){const art=attNode('div',undefined,'dashboard-board-art dashboard-sector-blend');art.setAttribute('aria-hidden','true');for(const sector of sixDesks){const src=dashboardDeskImage(sector);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt='';img.loading='lazy';art.append(img)}boardCard.querySelector(':scope>div')?.prepend(art)}}
  const metrics=document.querySelector('#dashboard-board-card .dashboard-board-metrics');if(!metrics)return;
  const targets=[['requests',dashboardActionPaths.people,'#board'],['strikes',dashboardActionPaths.review,'#board'],['operations',dashboardActionPaths.vote,'#board']];
  [...metrics.children].forEach((old,i)=>{const [pane,paths,href]=targets[i]||targets[0],link=attNode('a',undefined,'dashboard-board-metric');link.href=href;link.onclick=()=>setBoardPane(pane);link.append(dashboardActionIcon(paths));const copy=attNode('span',undefined,'dashboard-metric-copy');while(old.firstChild)copy.append(old.firstChild);link.append(copy);const arrow=attNode('span','›','dashboard-metric-chevron');arrow.setAttribute('aria-hidden','true');link.append(arrow);old.replaceWith(link)});
