@@ -1953,7 +1953,7 @@ setupRoleSelector=function(){
  const label=attNode('label','Simulated profile'),select=attNode('select');select.id='simulation-persona';
  for(const [key,name]of [['fresh','Freshman Analyst'],['winter','Winter Freshman Analyst'],['soph','Sophomore Senior Analyst'],['junior','Junior Senior Analyst'],['senior','Senior Member'],['advisor','Senior Advisor'],['head','Sector Head'],['ic','Investment Committee'],['board','VP Investments'],['prodev','VP Professional Development'],['internal','VP Internal Relations'],['ops','VP Operations'],['recruitment','VP Recruitment'],['external','VP External Relations'],['manager','President']])select.add(new Option(name,key));
  label.append(select);const note=attNode('p','Try actions as a fictional member. Quiz results, attendance, scheduling, and votes stay in the simulation.','subtle'),open=attNode('a','Start Simulation','button');open.target='_blank';open.rel='noopener';
- const update=()=>{open.href='/simulation/?v=0b0b2c5236f3&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
+ const update=()=>{open.href='/simulation/?v=dd57be444eb1&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
 };
 
 // Attempts are authorized and scored on the server. Staff tests have their own records.
@@ -2050,9 +2050,10 @@ decorateBoardWorkspace();
 
 // Native Google calendars are enabled only after the backend worker is authorized and verified.
 let nativeCalendarState=null,nativeCalendarPoll=null;
+function nativeCalendarDesktopSetup(){return !window.matchMedia("(max-width:767px)").matches&&!atgIOS()&&!/Android|Mobi/i.test(navigator.userAgent);}
 const nativeLegacyOpen=openCalendarSubscription,nativeLegacyApply=applyCalendarConnectionState;
 function nativeCalendarLabel(state){return state.linked?'Calendar added':state.ready?'Add to Google Calendar':state.requested?'Preparing calendar':'Add to Google Calendar'}
-function nativeCalendarApply(state){nativeCalendarState=state;if(!state.available)return;const button=$('calendar-connect');button.disabled=false;button.dataset.linkState=state.linked?'linked':state.ready?'active':'none';const label=nativeCalendarLabel(state);if(typeof calendarActionButton==='function')calendarActionButton('calendar-connect',label);else button.textContent=label;button.title=state.linked?'Manage your personal Google calendar':'Connect your personal Google calendar';}
+function nativeCalendarApply(state){nativeCalendarState=state;if(!state.available)return;const button=$('calendar-connect');button.hidden=!nativeCalendarDesktopSetup();button.disabled=false;button.dataset.linkState=state.linked?'linked':state.ready?'active':'none';const label=nativeCalendarLabel(state);if(typeof calendarActionButton==='function')calendarActionButton('calendar-connect',label);else button.textContent=label;button.title=state.linked?'Manage your personal Google calendar':'Connect your personal Google calendar';}
 applyCalendarConnectionState=function(state){if(nativeCalendarState?.available)nativeCalendarApply(nativeCalendarState);else nativeLegacyApply(state)};
 function nativeCalendarRender(state){
  nativeCalendarApply(state);
@@ -2091,7 +2092,7 @@ schedulerDismissSuggestion=async function(){$('scheduler-link-prompt').close()};
 $('scheduler-link-later').onclick=$('scheduler-link-prompt-close').onclick=schedulerDismissSuggestion;
 $('scheduler-link-never').closest('label').hidden=true;
 schedulerSuggestLink=async function(){
- const seq=++schedulerLinkCheck;if(typeof roleViewSelection!=='undefined'&&roleViewSelection)return;
+ const seq=++schedulerLinkCheck;if(!nativeCalendarDesktopSetup())return;if(typeof roleViewSelection!=='undefined'&&roleViewSelection)return;
  try{let state=await opsRpc('atg_native_calendar',{action_input:'status'});if(state.available)nativeCalendarApply(state);else state=await opsRpc('atg_calendar_subscription',{action_input:'status'});
  if(seq===schedulerLinkCheck&&['#dashboard','#calendar'].includes(location.hash)&&!state.linked&&!document.querySelector('dialog[open]')){$('scheduler-link-prompt-status').textContent='';$('scheduler-link-prompt').showModal()}}
  catch(_){}
@@ -2099,6 +2100,8 @@ schedulerSuggestLink=async function(){
 const nativeCalendarInit=initOperations;initOperations=async function(member){await nativeCalendarInit(member);try{const state=await opsRpc('atg_native_calendar',{action_input:'status'});if(state.available){nativeCalendarApply(state);}}catch(_){}};
 
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&nativeCalendarState?.available)nativeCalendarRefresh().catch(()=>{})});
+
+window.addEventListener('resize',()=>{if(nativeCalendarState?.available)nativeCalendarApply(nativeCalendarState);if(!nativeCalendarDesktopSetup()&&$('scheduler-link-prompt').open)$('scheduler-link-prompt').close()});
 
 function decorateDashboardEducation(){
  const card=document.getElementById('dashboard-education-card');if(!card||card.hidden)return;
