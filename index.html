@@ -1911,7 +1911,7 @@ setupRoleSelector=function(){
  const label=attNode('label','Simulated profile'),select=attNode('select');select.id='simulation-persona';
  for(const [key,name]of [['fresh','Freshman Analyst'],['winter','Winter Freshman Analyst'],['soph','Sophomore Senior Analyst'],['junior','Junior Senior Analyst'],['senior','Senior Member'],['advisor','Senior Advisor'],['head','Sector Head'],['ic','Investment Committee'],['board','VP Investments'],['prodev','VP Professional Development'],['internal','VP Internal Relations'],['ops','VP Operations'],['recruitment','VP Recruitment'],['external','VP External Relations'],['manager','President']])select.add(new Option(name,key));
  label.append(select);const note=attNode('p','Try actions as a fictional member. Quiz results, attendance, scheduling, and votes stay in the simulation.','subtle'),open=attNode('a','Start Simulation','button');open.target='_blank';open.rel='noopener';
- const update=()=>{open.href='/simulation/?v=4f4e03e62cdf&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
+ const update=()=>{open.href='/simulation/?v=8f8548587e11&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
 };
 
 // Attempts are authorized and scored on the server. Staff tests have their own records.
@@ -2007,6 +2007,7 @@ function nativeCalendarApply(state){nativeCalendarState=state;if(!state.availabl
 applyCalendarConnectionState=function(state){if(nativeCalendarState?.available)nativeCalendarApply(nativeCalendarState);else nativeLegacyApply(state)};
 function nativeCalendarRender(state){
  nativeCalendarApply(state);
+ if($('native-calendar-feedback').dataset.syncQueued==='true'&&!state.sync_pending){$('native-calendar-feedback').textContent='Your calendar is up to date.';delete $('native-calendar-feedback').dataset.syncQueued}
  $('native-calendar-status').textContent=state.needs_attention?'Your calendar connection needs attention. Please contact the Board.':state.ready?'Your personal Google calendar is ready. Add it once; ATG will keep its events updated.':state.requested?'Preparing your personal Google calendar…':'Create your personal Google calendar to keep your ATG events together.';
  $('native-calendar-request').classList.toggle('hidden',!!state.requested);
  $('native-calendar-open').classList.toggle('hidden',!state.ready);
@@ -2030,7 +2031,7 @@ openCalendarSubscription=async function(){
 };
 function nativeCalendarGoogleUrl(state){return 'https://calendar.google.com/calendar/render?cid='+encodeURIComponent(state.calendar_id)+(state.account_email?'&authuser='+encodeURIComponent(state.account_email):'')}
 $('calendar-connect').onclick=()=>{if(nativeCalendarState?.ready&&!nativeCalendarState.linked)window.open(nativeCalendarGoogleUrl(nativeCalendarState),'_blank','noopener,noreferrer');openCalendarSubscription()};
-$('native-calendar-refresh').onclick=async()=>{const b=$('native-calendar-refresh');b.disabled=true;try{nativeCalendarRender(await opsRpc('atg_native_calendar',{action_input:'refresh'}));$('native-calendar-feedback').textContent='A fresh sync is queued. This window will update when it finishes.'}catch(e){$('native-calendar-feedback').textContent=e.message}finally{b.disabled=false}};
+$('native-calendar-refresh').onclick=async()=>{const b=$('native-calendar-refresh');b.disabled=true;try{const state=await opsRpc('atg_native_calendar',{action_input:'refresh'});nativeCalendarRender(state);$('native-calendar-feedback').dataset.syncQueued=String(!!state.sync_pending);$('native-calendar-feedback').textContent=state.sync_pending?'A fresh sync is queued. This window will update when it finishes.':'Your calendar is up to date.'}catch(e){$('native-calendar-feedback').textContent=e.message}finally{b.disabled=false}};
 $('native-calendar-close').onclick=()=>$('native-calendar-dialog').close();
 $('native-calendar-dialog').addEventListener('close',()=>clearInterval(nativeCalendarPoll));
 $('native-calendar-request').onclick=async()=>{const b=$('native-calendar-request');b.disabled=true;try{nativeCalendarRender(await opsRpc('atg_native_calendar',{action_input:'request'}));$('native-calendar-feedback').textContent=''}catch(e){$('native-calendar-feedback').textContent=e.message}finally{b.disabled=false}};
