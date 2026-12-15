@@ -21,7 +21,7 @@ export function createMemberClient(supabase) {
     const result = await readRpc('atg_me');
     if (result.error || !result.data || result.data.length !== 1) {
       if(!supabase.__atgAdminView)await supabase.auth.signOut();
-      const err=new Error('This account does not have access to the member hub.'); err.code='NOT_MEMBER'; throw err;
+      const err=new Error(supabase.__atgAdminView?(result.error?.message||'This member does not currently have portal access.'):'This account does not have access to the member hub.'); err.code='NOT_MEMBER'; throw err;
     }
     member = result.data[0];
     const {data:identityProfile,error:identityError}=await readRpc('atg_my_profile');if(!identityError&&identityProfile)member={...member,...identityProfile};
@@ -36,6 +36,7 @@ export function createMemberClient(supabase) {
     const {data,error} = await supabase.auth.getSession();
     if (error) throw new Error('Unable to complete Google sign-in.');
     if (!data.session) return null;
+    photoAuthOwner=data.session.user?.id||null;
     const address=String(data.session.user?.email||'').toLowerCase();
     if (address && !address.endsWith('@umich.edu')) { await supabase.auth.signOut(); const err=new Error('Use your Michigan account.'); err.code='NOT_MICHIGAN'; throw err; }
     return loadMember();
@@ -57,8 +58,9 @@ export function createMemberClient(supabase) {
   async function verifyCode(email,code) {
     const clean = String(code).replace(/\D/g,'');
     if (!/^\d{6}$/.test(clean)) throw new Error('Enter the six-digit code.');
-    const {error} = await supabase.auth.verifyOtp({email,token:clean,type:'email'});
+    const {data:verified,error} = await supabase.auth.verifyOtp({email,token:clean,type:'email'});
     if (error) throw new Error('That code could not be verified. Please try again.');
+    photoAuthOwner=verified?.session?.user?.id||verified?.user?.id||null;
     return loadMember();
   }
   async function events(start,end) {
@@ -99,11 +101,11 @@ export function createMemberClient(supabase) {
   }
   // Reuse authorized image links for their existing one-hour lifetime. Fresh signatures
   // on every poll otherwise defeat the browser's image cache.
-  const photoLinks=new Map();let photoQueue=Promise.resolve();
-  const photoCacheKey=()=>member?.id?'atg-photo-links-v1:'+member.id:null;
-  function clearPhotoLinks(){const key=photoCacheKey();if(key)try{sessionStorage.removeItem(key)}catch(_){}photoLinks.clear();}
-  function restorePhotoLinks(){photoLinks.clear();const key=photoCacheKey();if(!key)return;try{const entries=JSON.parse(sessionStorage.getItem(key)||'[]');for(const [path,item] of entries){if(typeof path==='string'&&typeof item?.url==='string'&&item.expires>Date.now()+60000)photoLinks.set(path,item)}}catch(_){} }
-  function savePhotoLinks(){const key=photoCacheKey();if(!key)return;for(const [path,item] of photoLinks)if(item.expires<=Date.now()+60000)photoLinks.delete(path);try{sessionStorage.setItem(key,JSON.stringify([...photoLinks].slice(-250)))}catch(_){} }
+  const photoLinks=new Map();let photoQueue=Promise.resolve(),photoAuthOwner=null;
+  const photoCacheKey=()=>photoAuthOwner?'atg-photo-links-v2:'+photoAuthOwner:null;
+  function clearPhotoLinks(){const key=photoCacheKey();if(key)try{localStorage.removeItem(key)}catch(_){}photoLinks.clear();}
+  function restorePhotoLinks(){photoLinks.clear();const key=photoCacheKey();if(!key)return;try{const entries=JSON.parse(localStorage.getItem(key)||'[]');for(const [path,item] of entries){if(typeof path==='string'&&typeof item?.url==='string'&&item.expires>Date.now()+60000)photoLinks.set(path,item)}}catch(_){} }
+  function savePhotoLinks(){const key=photoCacheKey();if(!key)return;for(const [path,item] of photoLinks)if(item.expires<=Date.now()+60000)photoLinks.delete(path);try{localStorage.setItem(key,JSON.stringify([...photoLinks].slice(-250)))}catch(_){} }
   async function resolvePhotos(rows){
     const prefix='storage:member-headshots/',paths=[...new Set(rows.filter(r=>typeof r.photo_url==='string'&&r.photo_url.startsWith(prefix)).map(r=>r.photo_url.slice(prefix.length)))];
     if(!paths.length)return rows;
@@ -179,7 +181,7 @@ export function createMemberClient(supabase) {
 
  async function opsRpc(name,args={}){
   if(!member)throw new Error('Sign in first.');
-  const allowed=['atg_member_notifications','atg_calendar_creator','atg_native_calendar','atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence','atg_calendar_event_detail','atg_replace_desk_pitch','atg_pitch_member_votes','atg_finalize_attendance','atg_push_settings','atg_coffee_workspace','atg_coffee_config','atg_coffee_confirm','atg_coffee_progress','atg_coffee_notice','atg_coffee_review','atg_strike_appeal_context','atg_submit_strike_appeal','atg_appeal_workspace','atg_review_strike_appeal','atg_alumni_contact_details','atg_begin_quiz_run','atg_save_quiz_run','atg_depart_quiz_run','atg_review_quiz_run','atg_reset_quiz_runs'];
+  const allowed=['atg_portal_view_capabilities','atg_member_notifications','atg_calendar_creator','atg_native_calendar','atg_ops_access','atg_discipline_workspace','atg_add_participation_strike','atg_void_strike','atg_decide_discipline','atg_my_strike_history','atg_role_workspace','atg_set_member_role','atg_restore_member','atg_save_quiz','atg_education_dashboard','atg_open_quiz','atg_save_quiz_answers','atg_quiz_review','atg_education_roster','atg_set_education_participant','atg_board_notifications','atg_retry_notification','atg_role_activity','atg_manage_calendar_event','atg_calendar_subscription','atg_ic_roster','atg_set_ic_member','atg_calendar_access','atg_calendar_participants','atg_calendar_create','atg_scheduler_create','atg_scheduler_edit','atg_scheduler_respond','atg_scheduler_preview','atg_group_rosters','atg_update_group_roster','atg_sector_teams','atg_assign_sector_team','atg_desk_save_pitch','atg_member_information','atg_update_member_information','atg_mark_fund_added','atg_calendar_view_preference','atg_open_ic_voting','atg_pitch_history','atg_event_absence_workspace','atg_report_event_absence','atg_calendar_event_detail','atg_replace_desk_pitch','atg_pitch_member_votes','atg_finalize_attendance','atg_push_settings','atg_coffee_workspace','atg_coffee_config','atg_coffee_confirm','atg_coffee_progress','atg_coffee_notice','atg_coffee_review','atg_strike_appeal_context','atg_submit_strike_appeal','atg_appeal_workspace','atg_review_strike_appeal','atg_alumni_contact_details','atg_begin_quiz_run','atg_save_quiz_run','atg_depart_quiz_run','atg_review_quiz_run','atg_reset_quiz_runs'];
   if(!allowed.includes(name))throw new Error('Unsupported action.');
   const {data,error}=await readRpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
