@@ -191,19 +191,7 @@ export function createMemberClient(supabase) {
  async function marketUpdates(){const {data,error}=await readRpc('atg_market_updates');if(error)throw Error('Market updates could not load.');const rows=data||[];for(const row of rows){const {data:link,error:linkError}=await supabase.storage.from('market-updates').createSignedUrl(row.storage_path,3600);row.url=linkError?'':link.signedUrl}return rows;}
  async function publishMarketUpdate(title,week,file){if(!member?.board_member)throw Error('Board access required.');if(!file||!file.name.toLowerCase().endsWith('.pdf')||file.size>26214400)throw Error('Choose a PDF under 25 MB.');const {data:user,error:authError}=await supabase.auth.getUser();if(authError||!user?.user)throw Error('Sign in again.');const path=user.user.id+'/'+crypto.randomUUID()+'.pdf';const {error:uploadError}=await supabase.storage.from('market-updates').upload(path,file,{contentType:'application/pdf',upsert:false});if(uploadError)throw Error('The report could not upload. Please try again.');const {data,error}=await readRpc('atg_publish_market_update',{title_input:title,week_input:week,path_input:path});if(error)throw Error('The report uploaded but could not publish. Please try again.');return data;}
 
- async function connectOwnNativeGoogleCalendar(action='connect'){
-  const {data}=await supabase.auth.getSession(),token=data?.session?.provider_token;if(!token)return {status:'permission_required'};
-  const result=await supabase.functions.invoke('atg-google-calendar',{body:{action,google_token:token}});
-  if(result.error)return {status:'unavailable'};return result.data;
- }
- async function startNativeCalendarAuthorization(expectedEmail){
-  const expected=String(expectedEmail||'').toLowerCase();if(!expected.endsWith('@umich.edu'))throw Error('Use your Michigan account.');
-  const redirect=new URL('/calendar-connect.html',location.origin);redirect.searchParams.set('account',expected);redirect.searchParams.set('oauth','1');
-  const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect.href,scopes:'https://www.googleapis.com/auth/calendar.calendarlist',queryParams:{hd:'umich.edu',login_hint:expected,prompt:'consent',include_granted_scopes:'true'}}});
-  if(error)throw Error('Google connection could not start. Please try again.');
- }
-
-  return {connectOwnNativeGoogleCalendar,startNativeCalendarAuthorization,marketUpdates,publishMarketUpdate,testPush,uploadPitchMaterial,opsRpc,attendanceSessions,sessionAttendance,assignPitchTeam,pitchWorkspace,savePitchMaterials,setPitchStage,managePitchVote,recordICDecision,deskEditors,manageDeskEditor,attendanceWorkspace,attendanceRequests,reportAttendance,reviewAttendanceRequest,signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,pitches,createPitch,profile,updateProfile,openVotes,voteHistory,castVote,uploadPhoto,signOut};
+  return {marketUpdates,publishMarketUpdate,testPush,uploadPitchMaterial,opsRpc,attendanceSessions,sessionAttendance,assignPitchTeam,pitchWorkspace,savePitchMaterials,setPitchStage,managePitchVote,recordICDecision,deskEditors,manageDeskEditor,attendanceWorkspace,attendanceRequests,reportAttendance,reviewAttendanceRequest,signInWithGoogle,finishGoogleSignIn,requestCode,verifyCode,events,attendance,requestExcuse,myExcuses,boardExcuses,reviewExcuse,directory,alumni,boardMembers,createEvent,recordAttendance,pitches,createPitch,profile,updateProfile,openVotes,voteHistory,castVote,uploadPhoto,signOut};
 }
 
 
