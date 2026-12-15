@@ -193,18 +193,20 @@ export function createMemberClient(supabase) {
 
  // Google verification is optional and runs only with the member's Google permission.
  // It reads the assigned calendar-list entry, never other events or calendar contents.
- async function verifyNativeGoogleCalendar(calendarId){
+ async function verifyNativeGoogleCalendar(calendarId,accountEmail){
   if(!member||!calendarId)return {status:'unavailable'};
-  const expected=sessionStorage.getItem('atg-calendar-expected-account');
-  if(expected&&expected!==String(member.email||'').toLowerCase())return {status:'wrong_account',expected_email:expected};
-  const {data,error}=await supabase.auth.getSession(),token=data?.session?.provider_token;
+  const {data,error}=await supabase.auth.getSession(),token=data?.session?.provider_token,portalEmail=String(data?.session?.user?.email||'').toLowerCase();
+  const expectedStored=sessionStorage.getItem('atg-calendar-expected-account'),expected=expectedStored?.endsWith('@umich.edu')?expectedStored:null;
+  const assignedEmail=String(accountEmail||portalEmail).toLowerCase();
+  if(!portalEmail.endsWith('@umich.edu')||portalEmail!==assignedEmail)return {status:'wrong_account',expected_email:assignedEmail};
+  if(expected&&expected!==portalEmail)return {status:'wrong_account',expected_email:expected};
   if(error||!token)return {status:'permission_required'};
   const read=async url=>fetch(url,{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error'});
   const identity=await read('https://www.googleapis.com/oauth2/v2/userinfo');
   if(identity.status===401)return {status:'permission_required'};
   if(!identity.ok)return {status:'unavailable'};
   const account=await identity.json(),email=String(account.email||'').toLowerCase();
-  if(!account.verified_email||email!==String(member.email||'').toLowerCase())return {status:'wrong_account'};
+  if(!account.verified_email||email!==assignedEmail)return {status:'wrong_account'};
   const response=await read('https://www.googleapis.com/calendar/v3/users/me/calendarList/'+encodeURIComponent(calendarId));
   if(response.status===401)return {status:'permission_required'};
   if(response.status===403){let reason='';try{const e=await response.json();reason=JSON.stringify(e.error||{})}catch(_){}return {status:/accessNotConfigured|SERVICE_DISABLED|has not been used|disabled/i.test(reason)?'unavailable':'permission_required'}}
@@ -215,9 +217,11 @@ export function createMemberClient(supabase) {
   sessionStorage.removeItem('atg-calendar-expected-account');
   return {status:'verified',email,selected:entry.selected!==false&&!entry.hidden,checked_at:new Date().toISOString()};
  }
- async function authorizeNativeGoogleCalendarCheck(){
+ async function authorizeNativeGoogleCalendarCheck(accountEmail){
   if(!member)throw Error('Sign in first.');
-  const expected=sessionStorage.getItem('atg-calendar-expected-account')||String(member.email).toLowerCase();
+  const {data}=await supabase.auth.getSession();
+  const stored=sessionStorage.getItem('atg-calendar-expected-account'),expected=String(stored?.endsWith('@umich.edu')?stored:accountEmail||data?.session?.user?.email||'').toLowerCase();
+  if(!expected.endsWith('@umich.edu'))throw Error('Use your Michigan account to verify the calendar.');
   sessionStorage.setItem('atg-calendar-expected-account',expected);
   sessionStorage.setItem('atg-calendar-google-check','1');sessionStorage.setItem('atg-return-route','#calendar');
   const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,scopes:'https://www.googleapis.com/auth/calendar.calendarlist.readonly',queryParams:{hd:'umich.edu',login_hint:expected,prompt:'consent',include_granted_scopes:'true'}}});
