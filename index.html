@@ -568,7 +568,7 @@ body[data-hub-view=calendar] #calendar #calendar-filter{width:100%!important;min
 #dashboard-openvotes .vote-dashboard-link:hover strong{color:#386c94}
 @media(max-width:600px){#dashboard .dashboard-pitch-copy{padding:16px}#dashboard .dashboard-pitch-progress{padding:14px 12px;gap:6px}#dashboard .dashboard-pitch-progress li{font-size:10px}#dashboard .dashboard-pitch-title{font-size:20px}}
 
-#dashboard .dashboard-pitch-unassigned{min-height:232px;height:100%;display:flex;align-items:center}
+#dashboard .dashboard-pitch-unassigned{min-height:176px;display:flex;align-items:center}
 #dashboard .dashboard-sector-blend{position:absolute;inset:0;display:flex;z-index:-2;overflow:hidden}
 #dashboard .dashboard-sector-blend img{height:100%;width:25%;min-width:0;object-fit:cover;flex:1 0 23%;margin-left:-7%;mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent)}
 #dashboard .dashboard-sector-blend img:first-child{margin-left:0;mask-image:linear-gradient(90deg,#000 76%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 76%,transparent)}
@@ -1050,7 +1050,7 @@ $('board-team-pitch').onchange=()=>$('board-team-edit').disabled=!$('board-team-
 
 function quizMemberInstructions(value){return String(value||'').replace(/This practice quiz does not assign membership strikes\.\s*/gi,'').trim()}
 let boardPane='requests';let opsAccess={},disciplineData={members:[],cases:[]},roleRows=[],educationData={quizzes:[],results:[],sessions:[]},opsConfirmation=null,opsConfirmBusy=false,editingQuizId=null,quizRun=null,quizTimer=null;
-const orgRoles=['Member','Senior Advisor','VP Professional Development','VP Investments','VP Operations','VP Recruitment','VP Internal Relations','VP External Relations','VP Education','TMT Sector Head','Fixed Income Sector Head','Healthcare Sector Head','Industrials Sector Head','REGAL Sector Head','Global Equities Sector Head','Social Media Chair','Events Chair','Operations Chair','Recruitment Chair'];
+const orgRoles=['Member','Senior Advisor','VP Professional Development','VP Investments','VP Operations','VP Recruitment','VP Internal Relations','VP External Relations','TMT Sector Head','Fixed Income Sector Head','Healthcare Sector Head','Industrials Sector Head','REGAL Sector Head','Global Equities Sector Head','Social Media Chair','Events Chair','Operations Chair','Recruitment Chair'];
 const opsRpc=(name,args={})=>client.opsRpc(name,args);
 const opsTerm=()=>$('discipline-semester').value||$('semester').value;
 function opsOptions(select,rows,placeholder,prior){select.replaceChildren(new Option(placeholder,''),...rows.map(m=>new Option(m.full_name,m.id)));if(rows.some(m=>m.id===prior))select.value=prior;else if(rows.length)select.value=rows[0].id}
@@ -1589,7 +1589,7 @@ for(const link of document.querySelectorAll('a[href="#pitches-section"]'))if(lin
 // Flatten the visual summary into real grid children, so odd wrapper placement cannot leave holes.
 const dashboardSummaryGrid=$('dashboard').querySelector('.dash-grid');
 const summaryStack=dashboardSummaryGrid.querySelector('.dash-summary-stack');if(summaryStack)summaryStack.replaceWith(...summaryStack.children);
-function sizeDashboardSummaries(){const width=dashboardSummaryGrid.getBoundingClientRect().width,cards=[...dashboardSummaryGrid.children].filter(c=>!c.hidden),count=cards.length;const columns=width>=960?(count===5||count===6?6:Math.min(4,count||1)):width>=340?Math.min(2,count||1):1;dashboardSummaryGrid.style.setProperty('--dashboard-summary-columns',columns);cards.forEach((card,i)=>card.style.setProperty('grid-column','span '+(columns===6?(count===5&&i>=3?3:2):columns===2&&(card.id==='dashboard-team-card'||card.id==='dashboard-board-card'||(count>3&&card.contains($('dashboard-events')))||count%2&&i===count-1)?2:1),'important'));dashboardSummaryGrid.classList.remove('dashboard-two-column-fill')}
+function sizeDashboardSummaries(){const width=dashboardSummaryGrid.getBoundingClientRect().width,cards=[...dashboardSummaryGrid.children].filter(c=>!c.hidden),features=cards.filter(c=>['dashboard-team-card','dashboard-board-card','dashboard-education-card','dashboard-role-workspace'].includes(c.id)),columns=width>=960?6:width>=340?2:1;dashboardSummaryGrid.style.setProperty('--dashboard-summary-columns',columns);for(const card of cards){const feature=features.includes(card),span=columns===6?(feature?(features.length===1?6:features.length===2?3:2):2):columns===2?(feature||card.contains($('dashboard-events'))?2:1):1;card.style.setProperty('grid-column','span '+span,'important')}dashboardSummaryGrid.classList.remove('dashboard-two-column-fill')}
 new ResizeObserver(sizeDashboardSummaries).observe(dashboardSummaryGrid);sizeDashboardSummaries();
 // Use a single clean close icon; focus remains visible for keyboard navigation.
 const schedulerCloseIcon=document.createElementNS('http://www.w3.org/2000/svg','svg');schedulerCloseIcon.setAttribute('viewBox','0 0 24 24');schedulerCloseIcon.setAttribute('aria-hidden','true');schedulerCloseIcon.innerHTML='<path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';$('calendar-create-close').replaceChildren(schedulerCloseIcon);
@@ -1607,10 +1607,14 @@ function dashboardRoleContext(){
  const preview=typeof roleViewSelection!=='undefined'&&roleViewSelection,flags=preview?roleViewFlags():null,me=attendanceMember;
  if(!me)return null;
  const semester=$('semester').value,year=Number(semester.match(/\d{4}/)?.[0]),freshman=preview?(preview.has('freshman')||preview.has('education')):Number(me.class_year)===year+(semester.startsWith('Fall')?4:3);
- const pitches=(pitchWorkspace.pitches||[]).filter(p=>!p.archived_at).sort((a,b)=>Number(pitchIsCurrent(b))-Number(pitchIsCurrent(a))),own=pitches.filter(p=>(p.team_members||[]).some(m=>(m.member_id||m.id)===me.id));
+ const all=(pitchWorkspace.pitches||[]).filter(p=>!p.archived_at&&(!p.semester||p.semester===semester)),ownAll=all.filter(p=>(p.team_members||[]).some(m=>(m.member_id||m.id)===me.id));
+ const completed=p=>!!p.added_to_fund_at||['approved','declined'].includes(p.ic_decision)||p.stage==='portfolio';
+ const own=ownAll.filter(p=>!completed(p));
  const assigned=(sectorTeamData.members||[]).filter(m=>(m.member_id||m.id)===me.id).map(m=>m.sector);
- const sectors=preview&&flags.sectors.length?flags.sectors:[...new Set([...own.map(p=>p.sector),...assigned])];
- return {me,board:preview?flags.board:!!me.board_member,education:freshman&&!!opsAccess.education_visible,sectors,pitches:preview&&flags.sectors.length?pitches.filter(p=>flags.sectors.includes(p.sector)):own};
+ const sectors=preview&&flags.sectors.length?flags.sectors:[...new Set([...assigned,...own.map(p=>p.sector)])];
+ const board=preview?flags.board:!!me.board_member,pitches=preview&&flags.sectors.length?all.filter(p=>flags.sectors.includes(p.sector)&&!completed(p)):own;
+ return {me,board,education:freshman&&!board&&!!opsAccess.education_visible,sectors,pitches,staffed:sectors.length>0,waitingForPitch:!pitches.length&&(sectors.length>0||ownAll.some(completed))};
+
 }
 function dashboardRoleCard(id,title,href){
  let card=document.getElementById(id);if(!card){card=attNode('article',undefined,'dash-card');card.id=id;card.append(attNode('h3'),attNode('div'));dashboardSummaryGrid.append(card)}
@@ -1627,7 +1631,7 @@ function renderRoleDashboard(){
   if(pitch)body.append(attNode('small',pitchStages[pitch.stage]||'View your current pitch','subtle'));
   for(const other of context.pitches.slice(1)){const link=attNode('a',pitchLabel(other),'dashboard-detail-link');link.href='#pitch/'+other.id;body.append(link)}
  }
- if(!context.sectors.length)dashboardRoleCard('dashboard-team-card','Pitch Team','#pitches-section');
+ if(!context.sectors.length&&!context.board)dashboardRoleCard('dashboard-team-card','Pitch Team','#pitches-section');
  if(context.education){const body=dashboardRoleCard('dashboard-education-card','Education','#education');const pending=(educationData.quizzes||[]).filter(q=>q.published&&!q.submitted_at&&q.cohort==='freshman');body.append(attNode('strong',pending.length?pending.length+' assigned quiz'+(pending.length===1?'':'zes'):'Your Education workspace'),attNode('p','Sessions, quizzes and course materials.','subtle'))}
  if(context.board){
   const body=dashboardRoleCard('dashboard-board-card','Board','#board'),metrics=attNode('div',undefined,'dashboard-board-metrics');
@@ -1735,11 +1739,11 @@ function decorateDashboardPitches(){
  const context=dashboardRoleContext();if(!context)return;
  const card=$('dashboard-team-card');
  if(card&&!card.hidden){
-  if(!context.sectors.length){
+  if(!context.sectors.length||context.waitingForPitch){
    const body=card.querySelector(':scope > div'),hero=attNode('div',undefined,'dashboard-pitch-hero dashboard-pitch-unassigned'),collage=attNode('div',undefined,'dashboard-sector-blend');collage.setAttribute('aria-hidden','true');
    for(const sector of sixDesks){const src=dashboardDeskImage(sector);if(!src)continue;const image=document.createElement('img');image.src=src;image.alt='';image.loading='lazy';collage.append(image)}
-   const copy=attNode('div',undefined,'dashboard-pitch-copy');copy.append(attNode('span','Explore Our Sectors','dashboard-pitch-sector'),attNode('strong','Not Assigned to a Pitch Team Yet','dashboard-pitch-title'),attNode('span','Sector assignments expected in February','dashboard-pitch-caption'));
-   const browse=attNode('a','Explore Pitches →','dashboard-unassigned-link');browse.href='#pitches-section';copy.append(browse);hero.append(collage,copy);body.replaceChildren(hero);
+   const copy=attNode('div',undefined,'dashboard-pitch-copy');copy.append(attNode('span','Explore Our Sectors','dashboard-pitch-sector'),attNode('strong',context.waitingForPitch?'Waiting for Your Next Pitch':'Not Assigned to a Pitch Team Yet','dashboard-pitch-title'),attNode('span',context.waitingForPitch?'Your next assignment will appear here.':'Sector assignments expected in February','dashboard-pitch-caption'));
+   const browse=attNode('a','Explore Pitches →','dashboard-unassigned-link');browse.href='#pitches-section';copy.append(browse);hero.append(collage,copy);const track=attNode('ol',undefined,'dashboard-pitch-progress');track.setAttribute('aria-label','Next stages for your pitch team');['Team Assignment','Research','Pitch','Voting'].forEach((label,i)=>{const item=attNode('li',label,i===0?'reached':'');if(i===0)item.setAttribute('aria-current','step');track.append(item)});body.replaceChildren(hero,track);
   }else{
   const p=context.pitches[0],sector=p?.sector||context.sectors[0],body=card.querySelector(':scope > div'),state=dashboardPitchState(p),hero=attNode('div',undefined,'dashboard-pitch-hero'),src=dashboardDeskImage(sector);
   if(src){const image=document.createElement('img');image.src=src;image.alt='';image.className='dashboard-pitch-art';hero.append(image)}
@@ -1864,7 +1868,7 @@ function profileRoleLabel(me,preview=null){
   if(['board','internal','operations','education_manager'].some(k=>preview.has(k))){
    if(preview.has('internal'))return 'VP Internal Relations';
    if(preview.has('operations'))return 'VP Operations';
-   if(preview.has('education_manager'))return 'VP Education';
+   if(preview.has('education_manager'))return 'VP Professional Development';
    return String(me?.role||'Board');
   }
   if([...preview].some(k=>k.startsWith('sector:')))return 'Sector Head';
@@ -1897,9 +1901,9 @@ setupRoleSelector=function(){
  if($('role-view-panel')||!roleViewAllowed().length)return;
  const panel=attNode('details',undefined,'role-view-panel');panel.id='role-view-panel';panel.append(attNode('summary','Role Selector'));
  const label=attNode('label','Simulated profile'),select=attNode('select');select.id='simulation-persona';
- for(const [key,name]of [['fresh','Freshman Analyst'],['winter','Winter Freshman Analyst'],['soph','Sophomore Senior Analyst'],['junior','Junior Senior Analyst'],['senior','Senior Member'],['advisor','Senior Advisor'],['head','Sector Head'],['ic','Investment Committee'],['board','VP Investments'],['ed','VP Education'],['prodev','VP Professional Development'],['internal','VP Internal Relations'],['ops','VP Operations'],['recruitment','VP Recruitment'],['manager','President']])select.add(new Option(name,key));
+ for(const [key,name]of [['fresh','Freshman Analyst'],['winter','Winter Freshman Analyst'],['soph','Sophomore Senior Analyst'],['junior','Junior Senior Analyst'],['senior','Senior Member'],['advisor','Senior Advisor'],['head','Sector Head'],['ic','Investment Committee'],['board','VP Investments'],['prodev','VP Professional Development'],['internal','VP Internal Relations'],['ops','VP Operations'],['recruitment','VP Recruitment'],['manager','President']])select.add(new Option(name,key));
  label.append(select);const note=attNode('p','Try actions as a fictional member. Quiz results, attendance, scheduling, and votes stay in the simulation.','subtle'),open=attNode('a','Start Simulation','button');open.target='_blank';open.rel='noopener';
- const update=()=>{open.href='/simulation/?persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
+ const update=()=>{open.href='/simulation/?v=71554c8453c0&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
 };
 
 // Attempts are authorized and scored on the server. Staff tests have their own records.
@@ -1978,7 +1982,7 @@ function decorateDashboardEvents(){
  }
 }
 function decorateDashboardBoard(){
- const boardCard=document.getElementById('dashboard-board-card');if(boardCard){const vp=/^VP\s/i.test(attendanceMember?.role||'');boardCard.classList.toggle('dashboard-board-blended',vp);boardCard.querySelector('.dashboard-board-art')?.remove();if(vp){const art=attNode('div',undefined,'dashboard-board-art dashboard-sector-blend');art.setAttribute('aria-hidden','true');for(const sector of sixDesks){const src=dashboardDeskImage(sector);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt='';img.loading='lazy';art.append(img)}boardCard.querySelector(':scope>div')?.prepend(art)}}
+ const boardCard=document.getElementById('dashboard-board-card');if(boardCard){const vp=/^VP\s/i.test(attendanceMember?.role||'')||!dashboardRoleContext()?.staffed;boardCard.classList.toggle('dashboard-board-blended',vp);boardCard.querySelector('.dashboard-board-art')?.remove();if(vp){const art=attNode('div',undefined,'dashboard-board-art dashboard-sector-blend');art.setAttribute('aria-hidden','true');for(const sector of sixDesks){const src=dashboardDeskImage(sector);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt='';img.loading='lazy';art.append(img)}boardCard.querySelector(':scope>div')?.prepend(art)}}
  const metrics=document.querySelector('#dashboard-board-card .dashboard-board-metrics');if(!metrics)return;
  const targets=[['requests',dashboardActionPaths.people,'#board'],['strikes',dashboardActionPaths.review,'#board'],['operations',dashboardActionPaths.vote,'#board']];
  [...metrics.children].forEach((old,i)=>{const [pane,paths,href]=targets[i]||targets[0],link=attNode('a',undefined,'dashboard-board-metric');link.href=href;link.onclick=()=>setBoardPane(pane);link.append(dashboardActionIcon(paths));const copy=attNode('span',undefined,'dashboard-metric-copy');while(old.firstChild)copy.append(old.firstChild);link.append(copy);const arrow=attNode('span','›','dashboard-metric-chevron');arrow.setAttribute('aria-hidden','true');link.append(arrow);old.replaceWith(link)});
@@ -2053,7 +2057,7 @@ decorateDashboardEducation();
 function decorateDashboardRoleWorkspace(){
  const role=String(attendanceMember?.role||'');let card=document.getElementById('dashboard-role-workspace');if(card)card.hidden=true;
  if(!/^VP\s/i.test(role))return;
- const operations=/Internal Relations|Operations/i.test(role),education=/Education/i.test(role),investments=/Investments|Fund/i.test(role);
+ const operations=/Internal Relations|Operations/i.test(role),education=/Education|Professional Development/i.test(role),investments=/Investments|Fund/i.test(role);
  const title=operations?'Club Operations':education?'Education':investments?'Pitches & Voting':'Club Coordination';
  const body=dashboardRoleCard('dashboard-role-workspace',title,education?'#education':investments?'#pitches-section':'#board');card=body.parentElement;card.classList.add('dashboard-role-workspace');
  const hero=attNode('div',undefined,'dashboard-education-hero'),copy=attNode('div');copy.append(attNode('small',role),attNode('strong',operations?'Keep the Club Moving':education?'Build the Next Generation':investments?'From Research to Decision':'Keep Everyone Connected'),attNode('p',operations?'Member roles, attendance, and club coordination.':education?'Quizzes, materials, and education sessions.':investments?'Current pitches, member voting, and IC decisions.':'Meetings, invitations, and Board workspaces.'));
