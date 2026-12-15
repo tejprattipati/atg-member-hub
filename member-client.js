@@ -186,6 +186,8 @@ export function createMemberClient(supabase) {
   const {data,error}=await readRpc(name,args);if(error)throw new Error(error.message||'Unable to complete this action.');
   if(Array.isArray(data)&&data.some(r=>r.photo_url))return resolvePhotos(data);
   if(data?.members)data.members=await resolvePhotos(data.members);
+  if(data?.hosts)data.hosts=await resolvePhotos(data.hosts);
+  if(data?.students)data.students=await resolvePhotos(data.students);
   if(data?.assignments){const photos=await resolvePhotos(data.assignments.flatMap(a=>[{photo_url:a.student_photo},{photo_url:a.host_photo}]));data.assignments.forEach((a,i)=>{a.student_photo=photos[i*2].photo_url;a.host_photo=photos[i*2+1].photo_url})}
   return data;
  }
