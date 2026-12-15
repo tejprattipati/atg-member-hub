@@ -20,10 +20,11 @@ export function createMemberClient(supabase) {
   async function loadMember() {
     const result = await readRpc('atg_me');
     if (result.error || !result.data || result.data.length !== 1) {
-      await supabase.auth.signOut();
+      if(!supabase.__atgAdminView)await supabase.auth.signOut();
       const err=new Error('This account does not have access to the member hub.'); err.code='NOT_MEMBER'; throw err;
     }
     member = result.data[0];
+    const {data:identityProfile,error:identityError}=await readRpc('atg_my_profile');if(!identityError&&identityProfile)member={...member,...identityProfile};
     restorePhotoLinks();
     return member;
   }
