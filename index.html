@@ -2201,7 +2201,7 @@ const adminPushSettingsOriginal=loadAtgPushSettings;loadAtgPushSettings=async fu
 
 // Keep the full network searchable without rendering a semester's worth of scrolling.
 let alumniPage=0;
-const alumniPageSize=24,alumniRenderAll=renderAlumni;
+const alumniPageSize=25,alumniRenderAll=renderAlumni;
 renderAlumni=function(){
  alumniRenderAll();
  const cards=$('alumni-cards'),body=$('alumni-rows'),count=cards.children.length;
