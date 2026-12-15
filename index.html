@@ -2170,6 +2170,8 @@ const adminMemberSelectorOriginal=setupRoleSelector;setupRoleSelector=function()
 
 async function loadPresidentViewToggle(){const marker=attNode('span');marker.id='president-view-toggle';$('profile').append(marker);try{const access=await client.opsRpc('atg_portal_view_capabilities');if(!access?.president_view_target){marker.remove();return}const panel=attNode('details',undefined,'role-view-panel');panel.id='role-view-panel';panel.append(attNode('summary','Role Selector'));const label=attNode('label','View As'),select=attNode('select');select.setAttribute('aria-label','Portal view');select.append(new Option('Senior Advisor','advisor'),new Option('President (View Only)','president'));label.append(select);const open=attNode('a','Open Selected View','admin-member-open');open.href='#profile';select.onchange=()=>{open.href=select.value==='president'?'/?admin_member='+encodeURIComponent(access.president_view_target)+'&president_view=1#dashboard':'/#profile'};panel.append(label,open);marker.replaceWith(panel)}catch(_){marker.remove()}}
 
+const adminPushSettingsOriginal=loadAtgPushSettings;loadAtgPushSettings=async function(){if(!adminViewTarget)return adminPushSettingsOriginal();appSettings.classList.remove('hidden');for(const input of Object.values(appChecks))input.disabled=true;for(const button of [appEnable,appDisable,appTest])button.classList.add('hidden');appFeedback.textContent='Device notifications are managed from the member’s own signed-in device.';};
+
 // Keep the full network searchable without rendering a semester's worth of scrolling.
 let alumniPage=0;
 const alumniPageSize=24,alumniRenderAll=renderAlumni;
