@@ -815,6 +815,21 @@ body:has(#hub:not(.hidden)) main.wrap{padding-top:24px}
 #dashboard #dashboard-board-card.dashboard-board-blended .dashboard-metric-copy>span,#dashboard #dashboard-board-card.dashboard-board-blended .dashboard-metric-chevron{color:#dce6ef}
 #dashboard #dashboard-board-card.dashboard-board-blended .dashboard-board-open{background:#e7eef5;color:#173b5a}
 
+/* Board artwork supports the same heading, metrics, and navigation structure. */
+#board>.board-workspace-hero{position:relative;isolation:isolate;overflow:hidden;padding:26px 28px;border-radius:16px;background:#102b45;color:#fff}
+#board>.board-workspace-hero:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#081c31ed,#102b45c9 60%,#102b4566)}
+.board-workspace-art{position:absolute;inset:0;display:flex;overflow:hidden;z-index:-2}
+.board-workspace-art img{width:23%;flex:1 0 23%;min-width:0;height:100%;object-fit:cover;margin-left:-7%;mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent)}
+.board-workspace-art img:first-child{margin-left:0;mask-image:linear-gradient(90deg,#000 76%,transparent)}
+#board>.board-workspace-hero h2{color:#fff;margin-top:8px}
+#board>.board-workspace-hero .eyebrow,#board>.board-workspace-hero .subtle{color:#d6e1ec}
+#board>.board-workspace-hero .attendance-badge{background:#dce6f01c;color:#e4edf5;border:1px solid #dce6f04d;white-space:nowrap}
+#board>.board-overview>a{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#fff,#edf2f6);padding-right:64px}
+#board .board-overview-symbol{position:absolute;right:17px;top:50%;transform:translateY(-50%);color:#365d7c;opacity:.7;pointer-events:none}
+#board .board-overview-symbol .dashboard-action-icon{width:35px;height:35px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#board>.board-overview>a:hover{background:linear-gradient(135deg,#f7fafc,#e3ebf2);border-color:#9eb4c7}
+@media(max-width:600px){#board>.board-workspace-hero{padding:22px 20px}#board>.board-overview>a{padding-right:48px}#board .board-overview-symbol{right:10px}#board .board-overview-symbol .dashboard-action-icon{width:27px;height:27px}}
+
 body>header{justify-content:flex-start!important;padding:8px 24px!important;min-height:86px;background:#0b1d33!important;gap:0}
 body>header>a{display:flex;align-items:center;justify-content:flex-start;margin:0!important;padding:0!important;max-width:none}
 body>header>a img{display:block;width:200px!important;max-width:60vw;height:auto!important;object-fit:contain;object-position:left center}
@@ -2128,7 +2143,7 @@ setupRoleSelector=function(){
  const label=attNode('label','Simulated profile'),select=attNode('select');select.id='simulation-persona';
  for(const [key,name]of [['fresh','Freshman Analyst'],['winter','Winter Freshman Analyst'],['soph','Sophomore Senior Analyst'],['junior','Junior Senior Analyst'],['senior','Senior Member'],['advisor','Senior Advisor'],['head','Sector Head'],['ic','Investment Committee'],['board','VP Investments'],['prodev','VP Professional Development'],['internal','VP Internal Relations'],['ops','VP Operations'],['recruitment','VP Recruitment'],['external','VP External Relations'],['manager','President']])select.add(new Option(name,key));
  label.append(select);const note=attNode('p','Try actions as a fictional member. Quiz results, attendance, scheduling, and votes stay in the simulation.','subtle'),open=attNode('a','Start Simulation','button');open.target='_blank';open.rel='noopener';
- const update=()=>{open.href='/simulation/?v=1ded1e817af1&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
+ const update=()=>{open.href='/simulation/?v=d7a03668d2db&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
 };
 
 // Attempts are authorized and scored on the server. Staff tests have their own records.
@@ -2207,7 +2222,7 @@ function decorateDashboardEvents(){
  }
 }
 function decorateDashboardBoard(){
- const boardCard=document.getElementById('dashboard-board-card');if(boardCard){const vp=/^VP\s/i.test(attendanceMember?.role||'')||!dashboardRoleContext()?.staffed;boardCard.classList.toggle('dashboard-board-blended',vp);boardCard.querySelector('.dashboard-board-art')?.remove();if(vp){const art=attNode('div',undefined,'dashboard-board-art dashboard-sector-blend');art.setAttribute('aria-hidden','true');for(const sector of dashboardBlendedSectors()){const src=dashboardDeskImage(sector);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt='';img.dataset.sector=sector;img.loading='lazy';art.append(img)}boardCard.querySelector(':scope>div')?.prepend(art)}}
+ const boardCard=document.getElementById('dashboard-board-card');if(boardCard){const vp=true;boardCard.classList.toggle('dashboard-board-blended',vp);boardCard.querySelector('.dashboard-board-art')?.remove();if(vp){const art=attNode('div',undefined,'dashboard-board-art dashboard-sector-blend');art.setAttribute('aria-hidden','true');for(const sector of dashboardBlendedSectors()){const src=dashboardDeskImage(sector);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt='';img.dataset.sector=sector;img.loading='lazy';art.append(img)}boardCard.querySelector(':scope>div')?.prepend(art)}}
  const metrics=document.querySelector('#dashboard-board-card .dashboard-board-metrics');if(!metrics)return;
  const targets=[['requests',dashboardActionPaths.people,'#board'],['strikes',dashboardActionPaths.review,'#board'],['operations',dashboardActionPaths.vote,'#board']];
  [...metrics.children].forEach((old,i)=>{const [pane,paths,href]=targets[i]||targets[0],link=attNode('a',undefined,'dashboard-board-metric');link.href=href;link.onclick=()=>setBoardPane(pane);link.append(dashboardActionIcon(paths));const copy=attNode('span',undefined,'dashboard-metric-copy');while(old.firstChild)copy.append(old.firstChild);link.append(copy);const arrow=attNode('span','›','dashboard-metric-chevron');arrow.setAttribute('aria-hidden','true');link.append(arrow);old.replaceWith(link)});
@@ -2215,6 +2230,13 @@ function decorateDashboardBoard(){
 const interactiveRoleDashboard=renderRoleDashboard;renderRoleDashboard=function(...args){interactiveRoleDashboard(...args);decorateDashboardBoard();decorateDashboardEvents()};
 const interactiveLoadDashboard=loadDashboard;loadDashboard=async function(...args){await interactiveLoadDashboard(...args);decorateDashboardEvents()};
 decorateDashboardBoard();decorateDashboardEvents();
+
+function decorateBoardWorkspace(){
+ const heading=document.querySelector('#board>.workspace-heading');if(!heading||heading.querySelector('.board-workspace-art'))return;heading.classList.add('board-workspace-hero');
+ const art=attNode('div',undefined,'board-workspace-art');art.setAttribute('aria-hidden','true');for(const sector of dashboardBlendedSectors()){const img=document.createElement('img');img.src=dashboardDeskImage(sector);img.alt='';img.dataset.sector=sector;img.loading='lazy';art.append(img)}heading.prepend(art);
+ const paths=[dashboardActionPaths.review,dashboardActionPaths.people,sidebarIconPaths['#pitches-section']];document.querySelectorAll('#board>.board-overview>a').forEach((tile,i)=>{const symbol=attNode('span',undefined,'board-overview-symbol');symbol.setAttribute('aria-hidden','true');symbol.append(dashboardActionIcon(paths[i]));tile.append(symbol)});
+}
+decorateBoardWorkspace();
 
 // Native Google calendars are enabled only after the backend worker is authorized and verified.
 let nativeCalendarState=null,nativeCalendarPoll=null;
@@ -2296,7 +2318,7 @@ function decorateDashboardRoleWorkspace(){
 const roleWorkspaceDashboardOriginal=renderRoleDashboard;renderRoleDashboard=function(...args){const result=roleWorkspaceDashboardOriginal(...args);decorateDashboardRoleWorkspace();return result};
 decorateDashboardRoleWorkspace();
 
-let schedulerCreatorMember=null,schedulerCreatorAttending=true,schedulerGuestPresetKey='',schedulerGuestsReady=false;
+let schedulerCreatorMember=null,schedulerCreatorAttending=true,schedulerGuestPresetKey='',schedulerGuestsReady=false,schedulerDuplicateSource=null;
 function renderEditableSchedulerGuests(){
  const root=$('scheduler-guest-list');root.replaceChildren();$('scheduler-guest-count').textContent=schedulerCustomGuests.size;$('scheduler-guest-description').textContent='';customGuestPicker.classList.remove('hidden');
  const candidates=directoryRows.filter(m=>!schedulerCustomGuests.has(m.id)).sort((a,b)=>a.full_name.localeCompare(b.full_name));customGuestSelect.replaceChildren(new Option(candidates.length?'Choose a member':'Everyone is added',''),...candidates.map(m=>new Option(m.full_name,m.id)));customGuestAdd.disabled=!candidates.length;
@@ -2305,15 +2327,23 @@ function renderEditableSchedulerGuests(){
 }
 renderCustomGuests=renderEditableSchedulerGuests;
 schedulerPreviewGuests=async function(group){
- const term=semesterForCalendarDate($('calendar-create-start').value),key=schedulerEditing?'edit:'+schedulerEditing.id:group.group_key+':'+term;
+ if(schedulerDuplicateSource&&schedulerDuplicateSource.group!==group.group_key)schedulerDuplicateSource=null;const sourceId=schedulerEditing?.id||schedulerDuplicateSource?.id,term=semesterForCalendarDate($('calendar-create-start').value),key=sourceId?'source:'+sourceId:group.group_key+':'+term;
  if(schedulerGuestPresetKey===key&&schedulerGuestsReady){renderEditableSchedulerGuests();return}
  const seq=++schedulerPreviewSequence;schedulerGuestsReady=false;customGuestPicker.classList.add('hidden');$('scheduler-guest-description').textContent='';$('scheduler-guest-list').replaceChildren(attNode('p','Loading participants…','subtle'));
- try{const data=schedulerEditing?await opsRpc('atg_calendar_participants',{event_input:schedulerEditing.id}):group.group_key==='custom'?{members:[]} :await opsRpc('atg_scheduler_preview',{group_input:group.group_key,semester_input:term});if(seq!==schedulerPreviewSequence||$('calendar-create-group').value!==group.group_key)return;schedulerCustomGuests=new Set(data.members.map(m=>m.id));if(!schedulerEditing&&attendanceMember?.id)schedulerCustomGuests.add(attendanceMember.id);schedulerGuestPresetKey=key;schedulerGuestsReady=true;renderEditableSchedulerGuests()}catch(e){if(seq===schedulerPreviewSequence){$('scheduler-guest-count').textContent='—';$('scheduler-guest-list').replaceChildren(attNode('p',e.message,'subtle'))}}
+ try{const data=sourceId?await opsRpc('atg_calendar_participants',{event_input:sourceId}):group.group_key==='custom'?{members:[]} :await opsRpc('atg_scheduler_preview',{group_input:group.group_key,semester_input:term});if(seq!==schedulerPreviewSequence||$('calendar-create-group').value!==group.group_key)return;schedulerCustomGuests=new Set(data.members.map(m=>m.id));if(!schedulerEditing&&attendanceMember?.id)schedulerCustomGuests.add(attendanceMember.id);schedulerGuestPresetKey=key;schedulerGuestsReady=true;renderEditableSchedulerGuests()}catch(e){if(seq===schedulerPreviewSequence){$('scheduler-guest-count').textContent='—';$('scheduler-guest-list').replaceChildren(attNode('p',e.message,'subtle'))}}
 };
-const creatorOpenCalendar=openCalendarCreator;openCalendarCreator=async function(...args){schedulerCreatorMember=attendanceMember;schedulerCreatorAttending=true;schedulerGuestPresetKey='';schedulerGuestsReady=false;await creatorOpenCalendar(...args)};$('calendar-create').onclick=()=>openCalendarCreator();
+const creatorOpenCalendar=openCalendarCreator;openCalendarCreator=async function(...args){schedulerCreatorMember=attendanceMember;schedulerCreatorAttending=true;schedulerDuplicateSource=null;schedulerGuestPresetKey='';schedulerGuestsReady=false;await creatorOpenCalendar(...args)};$('calendar-create').onclick=()=>openCalendarCreator();
 const creatorEditCalendar=editCalendarEvent;editCalendarEvent=async function(event){schedulerCreatorMember=attendanceMember;schedulerGuestPresetKey='';schedulerGuestsReady=false;await creatorEditCalendar(event)};
 const schedulerInvitationLabel=attNode('label',undefined,'scheduler-email-toggle'),schedulerInvitationInput=document.createElement('input');schedulerInvitationInput.type='checkbox';schedulerInvitationInput.id='scheduler-send-invitations';schedulerInvitationLabel.append(schedulerInvitationInput,attNode('span','Send email invitations to guests'));
 const schedulerMailNote=$('calendar-create-form').querySelector('.scheduler-mail-note');if(schedulerMailNote)schedulerMailNote.replaceWith(schedulerInvitationLabel);else $('scheduler-description').after(schedulerInvitationLabel);
+
+function schedulerEventGroupKey(e){return e.event_type==='education'?'education:'+e.education_track:e.event_type==='desk_meeting'?'desk:'+e.desk_key:({board_meeting:'board',sector_meeting:'heads',ic_meeting:'ic'})[e.event_type]||e.event_type}
+async function duplicateCalendarEvent(e){
+ const key=schedulerEventGroupKey(e);await loadCalendarAccess();if(!calendarAccess.groups.some(g=>g.group_key===key))return;
+ $('calendar-event-dialog').close();const start=detroitInput(e.starts_at),end=detroitInput(e.ends_at||new Date(Date.parse(e.starts_at)+3600000));await openCalendarCreator(start.slice(0,10),start.slice(11,16));
+ schedulerDuplicateSource={id:e.id,group:key};schedulerGuestPresetKey='';schedulerGuestsReady=false;schedulerEditing=null;$('calendar-create-title').textContent='Duplicate event';$('calendar-create-group').value=key;$('calendar-create-name').value=e.title;schedulerPresetTitle=calendarAccess.groups.find(g=>g.group_key===key)?.label||'';schedulerFields(start,end);$('calendar-create-location').value=e.location||'';$('scheduler-description').value=e.description||'';$('calendar-create-required').checked=!!e.required;$('scheduler-frequency').value='none';$('scheduler-send-invitations').checked=false;updateCalendarCreateGroup();$('calendar-create-name').value=e.title;$('calendar-create-pitch').value=e.pitch_id||'';$('scheduler-save').textContent='Create duplicate';
+}
+const duplicateOpenCalendarEvent=openCalendarEvent;openCalendarEvent=async function(e){await duplicateOpenCalendarEvent(e);const root=$('calendar-event-admin');root.querySelector('[data-duplicate-event]')?.remove();if(typeof adminViewTarget!=='undefined'&&adminViewTarget)return;if(!calendarAccess.groups?.some(g=>g.group_key===schedulerEventGroupKey(e)))return;const button=attNode('button','Duplicate event','button-light');button.type='button';button.dataset.duplicateEvent='true';button.onclick=()=>duplicateCalendarEvent(e);root.append(button)};
 
 let hubNotifications={items:[],unread_count:0},hubNotificationRequest=null;
 const notificationBell=attNode('button');notificationBell.id='hub-notification-bell';notificationBell.type='button';notificationBell.setAttribute('aria-label','Notifications');notificationBell.setAttribute('popovertarget','hub-notifications');notificationBell.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="hub-notification-count" hidden></span>';
