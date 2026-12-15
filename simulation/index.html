@@ -1098,6 +1098,13 @@ simToolbar.style.cssText='position:sticky;top:0;z-index:10000;box-sizing:border-
 const simSafeNote=attNode('span','Fictional profiles · Local test data only');simToolbar.append(simSafeNote);
 document.addEventListener('click',event=>{const link=event.target.closest('a[href]');if(!link||link.dataset.simulationExit)return;const url=new URL(link.href,location.href);if(url.origin!==location.origin){event.preventDefault();simLabel.textContent='SIMULATION · External links disabled'}});
 
+// Keep fixed navigation below the test controls at every screen size.
+const simLayoutStyle=document.createElement('style');
+simLayoutStyle.textContent=`body:has(#simulation-toolbar) #hub-sidebar,body:has(#simulation-toolbar) .sidebar-collapsed-rail{top:var(--simulation-toolbar-height,0px);height:calc(100dvh - var(--simulation-toolbar-height,0px))}body:has(#simulation-toolbar) #hub-notification-bell{top:calc(var(--simulation-toolbar-height,0px) + 14px)}body:has(#simulation-toolbar) #hub-notifications{top:calc(var(--simulation-toolbar-height,0px) + 64px);max-height:calc(100dvh - var(--simulation-toolbar-height,0px) - 84px)}body:has(#simulation-toolbar) .notification-list{max-height:calc(100dvh - var(--simulation-toolbar-height,0px) - 160px)}`;
+document.head.append(simLayoutStyle);
+const simUpdateToolbarHeight=()=>document.documentElement.style.setProperty('--simulation-toolbar-height',simToolbar.getBoundingClientRect().height+'px');
+new ResizeObserver(simUpdateToolbarHeight).observe(simToolbar);simUpdateToolbarHeight();
+
 // Fictional question sets only. Real quiz banks and answer keys are never embedded here.
 const simRunBanks=[simulationQuestions,...[2,3].map(bank=>Array.from({length:25},(_,i)=>{const a=10+bank*7+i*3,b=3+i%5;let prompt,correct;switch(i%5){case 0:prompt='Practice case '+bank+'-'+(i+1)+': Revenue is $'+a+' and expenses are $'+b+'. What is profit before tax?';correct=a-b;break;case 1:prompt='Practice case '+bank+'-'+(i+1)+': A share trades at $'+a+' and there are '+b+' million shares. What is equity value in millions?';correct=a*b;break;case 2:prompt='Practice case '+bank+'-'+(i+1)+': Assets total $'+a+' and liabilities total $'+b+'. What is book equity?';correct=a-b;break;case 3:prompt='Practice case '+bank+'-'+(i+1)+': Enterprise value is $'+a+' million and net debt is $'+b+' million. What is equity value in millions?';correct=a-b;break;default:prompt='Practice case '+bank+'-'+(i+1)+': Interest expense is $'+b+' and EBIT is $'+a+'. Ignoring other items, what is pre-tax income?';correct=a-b;}const shift=(bank+i)%4,choices=[String(correct),String(correct+4),String(correct-3),String(correct+10)],options=choices.slice(shift).concat(choices.slice(0,shift));return{id:'sim-bank-'+bank+'-'+i,position:i+1,prompt,options,correct_index:(4-shift)%4,points:1}}))];
 let simQuizRuns=JSON.parse(sessionStorage.getItem('atg-fictional-quiz-runs-v2')||'[]'),simQuizCycles=JSON.parse(sessionStorage.getItem('atg-fictional-quiz-cycles-v2')||'{}');
@@ -1939,13 +1946,14 @@ function dashboardPitchState(p){
  return {label:pitchStages[p.stage]||'Stock Selection',detail:'Sector Research in Progress',step:0,tone:'neutral'};
 }
 function dashboardDeskImage(sector){return document.querySelectorAll('.sector-card')[sixDesks.indexOf(sector)]?.querySelector('.sector-art img')?.src||''}
+function dashboardBlendedSectors(){return [...sixDesks.filter(sector=>sector!=='REGAL'),...sixDesks.filter(sector=>sector==='REGAL')]}
 function decorateDashboardPitches(){
  const context=dashboardRoleContext();if(!context)return;
  const card=$('dashboard-team-card');
  if(card&&!card.hidden){
   if(!context.sectors.length||context.waitingForPitch){
    const body=card.querySelector(':scope > div'),hero=attNode('div',undefined,'dashboard-pitch-hero dashboard-pitch-unassigned'),collage=attNode('div',undefined,'dashboard-sector-blend');collage.setAttribute('aria-hidden','true');
-   for(const sector of sixDesks){const src=dashboardDeskImage(sector);if(!src)continue;const image=document.createElement('img');image.src=src;image.alt='';image.loading='lazy';collage.append(image)}
+   for(const sector of dashboardBlendedSectors()){const src=dashboardDeskImage(sector);if(!src)continue;const image=document.createElement('img');image.src=src;image.alt='';image.dataset.sector=sector;image.loading='lazy';collage.append(image)}
    const copy=attNode('div',undefined,'dashboard-pitch-copy');copy.append(attNode('span','Explore Our Sectors','dashboard-pitch-sector'),attNode('strong',context.waitingForPitch?'Waiting for Your Next Pitch':'Not Assigned to a Pitch Team Yet','dashboard-pitch-title'),attNode('span',context.waitingForPitch?'Your next assignment will appear here.':'Sector assignments expected in February','dashboard-pitch-caption'));
    const browse=attNode('a','Explore Pitches →','dashboard-unassigned-link');browse.href='#pitches-section';copy.append(browse);hero.append(collage,copy);const track=attNode('ol',undefined,'dashboard-pitch-progress');track.setAttribute('aria-label','Next stages for your pitch team');['Team Assignment','Research','Pitch','Voting'].forEach((label,i)=>{const item=attNode('li',label,i===0?'reached':'');if(i===0)item.setAttribute('aria-current','step');track.append(item)});body.replaceChildren(hero,track);
   }else{
@@ -2107,7 +2115,7 @@ setupRoleSelector=function(){
  const label=attNode('label','Simulated profile'),select=attNode('select');select.id='simulation-persona';
  for(const [key,name]of [['fresh','Freshman Analyst'],['winter','Winter Freshman Analyst'],['soph','Sophomore Senior Analyst'],['junior','Junior Senior Analyst'],['senior','Senior Member'],['advisor','Senior Advisor'],['head','Sector Head'],['ic','Investment Committee'],['board','VP Investments'],['prodev','VP Professional Development'],['internal','VP Internal Relations'],['ops','VP Operations'],['recruitment','VP Recruitment'],['external','VP External Relations'],['manager','President']])select.add(new Option(name,key));
  label.append(select);const note=attNode('p','Try actions as a fictional member. Quiz results, attendance, scheduling, and votes stay in the simulation.','subtle'),open=attNode('a','Start Simulation','button');open.target='_blank';open.rel='noopener';
- const update=()=>{open.href='/simulation/?v=8f8548587e11&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
+ const update=()=>{open.href='/simulation/?v=3c9a37c3c957&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
 };
 
 // Attempts are authorized and scored on the server. Staff tests have their own records.
@@ -2186,7 +2194,7 @@ function decorateDashboardEvents(){
  }
 }
 function decorateDashboardBoard(){
- const boardCard=document.getElementById('dashboard-board-card');if(boardCard){const vp=/^VP\s/i.test(attendanceMember?.role||'')||!dashboardRoleContext()?.staffed;boardCard.classList.toggle('dashboard-board-blended',vp);boardCard.querySelector('.dashboard-board-art')?.remove();if(vp){const art=attNode('div',undefined,'dashboard-board-art dashboard-sector-blend');art.setAttribute('aria-hidden','true');for(const sector of sixDesks){const src=dashboardDeskImage(sector);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt='';img.loading='lazy';art.append(img)}boardCard.querySelector(':scope>div')?.prepend(art)}}
+ const boardCard=document.getElementById('dashboard-board-card');if(boardCard){const vp=/^VP\s/i.test(attendanceMember?.role||'')||!dashboardRoleContext()?.staffed;boardCard.classList.toggle('dashboard-board-blended',vp);boardCard.querySelector('.dashboard-board-art')?.remove();if(vp){const art=attNode('div',undefined,'dashboard-board-art dashboard-sector-blend');art.setAttribute('aria-hidden','true');for(const sector of dashboardBlendedSectors()){const src=dashboardDeskImage(sector);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt='';img.dataset.sector=sector;img.loading='lazy';art.append(img)}boardCard.querySelector(':scope>div')?.prepend(art)}}
  const metrics=document.querySelector('#dashboard-board-card .dashboard-board-metrics');if(!metrics)return;
  const targets=[['requests',dashboardActionPaths.people,'#board'],['strikes',dashboardActionPaths.review,'#board'],['operations',dashboardActionPaths.vote,'#board']];
  [...metrics.children].forEach((old,i)=>{const [pane,paths,href]=targets[i]||targets[0],link=attNode('a',undefined,'dashboard-board-metric');link.href=href;link.onclick=()=>setBoardPane(pane);link.append(dashboardActionIcon(paths));const copy=attNode('span',undefined,'dashboard-metric-copy');while(old.firstChild)copy.append(old.firstChild);link.append(copy);const arrow=attNode('span','›','dashboard-metric-chevron');arrow.setAttribute('aria-hidden','true');link.append(arrow);old.replaceWith(link)});
