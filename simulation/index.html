@@ -2449,7 +2449,10 @@ decorateDashboardBoard=function(){
  const body=card.querySelector(':scope>div'),metrics=body?.querySelector('.dashboard-board-metrics');if(!metrics)return;
  card.classList.add('dashboard-board-polished');
  if(!body.querySelector('.dashboard-board-intro')){const intro=attNode('div',undefined,'dashboard-board-intro');intro.append(attNode('span','BOARD WORKSPACE','dashboard-board-kicker'),attNode('strong','Keep ATG moving.'),attNode('p','Your club. Your next steps.'));metrics.before(intro)}
- [...metrics.children].forEach((link,i)=>{link.classList.toggle('dashboard-board-action-link',i>0);if(i>0)link.querySelector('.dashboard-request-number')?.remove()});
+ const count=metrics.firstElementChild?.querySelector('.dashboard-request-number')?.textContent||'0';metrics.replaceChildren();
+ for(const [i,[pane,label,paths]]of [['requests','Absence Requests',dashboardActionPaths.people],['recruiting','Recruiting',dashboardActionPaths.recruiting],['market-updates','Market Updates',dashboardActionPaths.market]].entries()){
+ const link=attNode('a',undefined,'dashboard-board-metric'+(i?' dashboard-board-action-link':''));wireBoardShortcut(link,pane);link.append(dashboardActionIcon(paths));const copy=attNode('span',undefined,'dashboard-metric-copy');if(!i)copy.append(attNode('strong',count,'dashboard-request-number'));copy.append(attNode('span',label));const arrow=attNode('span','›','dashboard-metric-chevron');arrow.setAttribute('aria-hidden','true');link.append(copy,arrow);metrics.append(link);
+ }
  const open=body.querySelector('.dashboard-board-open');if(open)open.textContent='View Board workspace →';
 };
 decorateDashboardBoard();
