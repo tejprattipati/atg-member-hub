@@ -802,6 +802,7 @@ body:has(#hub:not(.hidden)) main.wrap{padding-top:24px}
 #dashboard .dashboard-mini-heading a{align-self:center;justify-self:end;margin:0!important;display:inline-flex;align-items:center}
 #dashboard .dashboard-mini-navigation,#dashboard .dashboard-mini-days{width:100%;padding-left:0!important;padding-right:0!important;min-width:0;box-sizing:border-box}
 /* Use the full Board card for its three primary actions. */
+#dashboard #dashboard-board-card .dashboard-card-link:after{pointer-events:none}
 #dashboard #dashboard-board-card{display:flex;flex-direction:column}
 #dashboard #dashboard-board-card>div{display:flex;flex:1;flex-direction:column;height:auto!important;box-sizing:border-box}
 #dashboard #dashboard-board-card .dashboard-board-metrics{flex:1;margin-bottom:12px;align-items:stretch}
@@ -1997,7 +1998,7 @@ setupRoleSelector=function(){
  const label=attNode('label','Simulated profile'),select=attNode('select');select.id='simulation-persona';
  for(const [key,name]of [['fresh','Freshman Analyst'],['winter','Winter Freshman Analyst'],['soph','Sophomore Senior Analyst'],['junior','Junior Senior Analyst'],['senior','Senior Member'],['advisor','Senior Advisor'],['head','Sector Head'],['ic','Investment Committee'],['board','VP Investments'],['prodev','VP Professional Development'],['internal','VP Internal Relations'],['ops','VP Operations'],['recruitment','VP Recruitment'],['external','VP External Relations'],['manager','President']])select.add(new Option(name,key));
  label.append(select);const note=attNode('p','Try actions as a fictional member. Quiz results, attendance, scheduling, and votes stay in the simulation.','subtle'),open=attNode('a','Start Simulation','button');open.target='_blank';open.rel='noopener';
- const update=()=>{open.href='/simulation/?v=42991c25a4b5&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
+ const update=()=>{open.href='/simulation/?v=af19865ad7f7&persona='+encodeURIComponent(select.value)+'#dashboard'};select.onchange=update;update();panel.append(note,label,open);$('profile').append(panel);
 };
 
 // Attempts are authorized and scored on the server. Staff tests have their own records.
